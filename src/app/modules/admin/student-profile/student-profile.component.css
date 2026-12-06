@@ -16,4 +16,14 @@
 .edit-button:disabled,.cancel-button:disabled{opacity:.6;cursor:wait}
 .detail-item input{width:100%;min-width:0;padding:10px 12px;border:1px solid #cbd5e1;border-radius:7px;color:#1e293b;font:inherit}
 .detail-item input:focus{border-color:#2563eb;outline:2px solid #dbeafe}
+.password-hint{grid-column:1/-1;margin:0 0 12px;color:#b91c1c;font-size:12px}
+.success-message{margin:0 0 18px;padding:12px 14px;border:1px solid #bbf7d0;border-radius:8px;background:#f0fdf4;color:#166534}
+.password-card{margin-top:16px}
+.password-actions{justify-content:flex-end;padding-top:16px}
+.password-input-wrap{position:relative}
+.password-input-wrap input{padding-right:44px}
+.password-toggle{position:absolute;top:50%;right:8px;display:grid;width:30px;height:30px;place-items:center;transform:translateY(-50%);border:0;border-radius:6px;background:transparent;color:#64748b;cursor:pointer}
+.password-toggle:hover{background:#f1f5f9;color:#1e293b}
+.password-toggle:focus-visible{outline:2px solid #2563eb;outline-offset:1px}
+.password-toggle svg{width:18px;height:18px;fill:currentColor}
 @media(max-width:700px){.profile-page{padding:22px 16px 32px}.details-grid{grid-template-columns:minmax(0,1fr)}}

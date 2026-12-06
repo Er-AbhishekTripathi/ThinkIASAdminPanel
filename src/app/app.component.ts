@@ -276,8 +276,8 @@ export class AppComponent implements OnInit, OnDestroy {
   });
 
   showAdminPageBanner(): boolean {
-    const route = this.currentRoute();
-    return !!route && !route.includes('/login') && !route.includes('/take-test');
+    const route = this.currentRoute().split(/[?#]/)[0].replace(/\/+$/, '') || '/';
+    return route === '/dashboard';
   }
 
   isQuestionBankSuite(): boolean {

@@ -821,100 +821,83 @@
         </div>
     </div>
 
-    <!-- TOPICWISE DETAIL EXPLANATION TAB -->
     <div *ngIf="activeTab === 'topicwise'" class="tab-content">
-        <!-- Subtabs for each analysis type -->
-        <div class="topicwise-subtabs">
-            <button class="subtab-button" [class.active]="topicwiseSubTab === 'prelims1'"
-                (click)="switchTopicwiseSubTab('prelims1')">
-                Prelims Paper-I
-            </button>
-            <button class="subtab-button" [class.active]="topicwiseSubTab === 'prelims2'"
-                (click)="switchTopicwiseSubTab('prelims2')">
-                Prelims Paper-II
-            </button>
-            <button class="subtab-button" [class.active]="topicwiseSubTab === 'gs1'"
-                (click)="switchTopicwiseSubTab('gs1')">
-                GS Paper 1
-            </button>
-            <button class="subtab-button" [class.active]="topicwiseSubTab === 'gs2'"
-                (click)="switchTopicwiseSubTab('gs2')">
-                GS Paper 2
-            </button>
-            <button class="subtab-button" [class.active]="topicwiseSubTab === 'gs3'"
-                (click)="switchTopicwiseSubTab('gs3')">
-                GS Paper 3
-            </button>
-            <button class="subtab-button" [class.active]="topicwiseSubTab === 'gs4'"
-                (click)="switchTopicwiseSubTab('gs4')">
-                GS Paper 4
-            </button>
-            <button class="subtab-button" [class.active]="topicwiseSubTab === 'essay'"
-                (click)="switchTopicwiseSubTab('essay')">
-                Essay
-            </button>
-            <button class="subtab-button" [class.active]="topicwiseSubTab === 'optional'"
-                (click)="switchTopicwiseSubTab('optional')">
-                Optional
-            </button>
-            <button class="subtab-button" [class.active]="topicwiseSubTab === 'qualifying'"
-                (click)="switchTopicwiseSubTab('qualifying')">
-                Qualifying Paper
+        <div class="topicwise-manager-header">
+            <div>
+                <h2>Topicwise Detail Explanation</h2>
+                <p>Create sections and manage their folders and file links.</p>
+            </div>
+            <button class="btn btn-primary" type="button"
+                (click)="topicwiseCategoryFormVisible = !topicwiseCategoryFormVisible">
+                <i class="fa fa-plus"></i> Create section
             </button>
         </div>
 
-        <!-- Dynamic Directory Explorer for each subtab -->
-        <div class="directory-explorer">
-            <div *ngIf="topicwiseSubTab === 'prelims1'" class="tab-content active">
-                <app-directory-explorer [category]="'prelims-paper-1'" [categoryName]="'Prelims Paper-I'">
-                </app-directory-explorer>
-            </div>
-            <div *ngIf="topicwiseSubTab === 'prelims2'" class="tab-content">
-                <app-directory-explorer [category]="'prelims-paper-2'" [categoryName]="'Prelims Paper-II'">
-                </app-directory-explorer>
-            </div>
-            <!-- GS Paper 1 Analysis -->
-            <div *ngIf="topicwiseSubTab === 'gs1'" class="tab-content active">
-                <app-directory-explorer [category]="'gs1-analysis'" [categoryName]="'GS Paper 1 Analysis'">
-                </app-directory-explorer>
-            </div>
-
-            <!-- GS Paper 2 Analysis -->
-            <div *ngIf="topicwiseSubTab === 'gs2'" class="tab-content">
-                <app-directory-explorer [category]="'gs2-analysis'" [categoryName]="'GS Paper 2 Analysis'">
-                </app-directory-explorer>
-            </div>
-
-            <!-- GS Paper 3 Analysis -->
-            <div *ngIf="topicwiseSubTab === 'gs3'" class="tab-content">
-                <app-directory-explorer [category]="'gs3-analysis'" [categoryName]="'GS Paper 3 Analysis'">
-                </app-directory-explorer>
-            </div>
-
-            <!-- GS Paper 4 Analysis -->
-            <div *ngIf="topicwiseSubTab === 'gs4'" class="tab-content">
-                <app-directory-explorer [category]="'gs4-analysis'" [categoryName]="'GS Paper 4 Analysis'">
-                </app-directory-explorer>
-            </div>
-
-            <!-- Essay Paper Analysis -->
-            <div *ngIf="topicwiseSubTab === 'essay'" class="tab-content">
-                <app-directory-explorer [category]="'essay-analysis'" [categoryName]="'Essay Paper Analysis'">
-                </app-directory-explorer>
-            </div>
-
-            <!-- Optional Subjects -->
-            <div *ngIf="topicwiseSubTab === 'optional'" class="tab-content">
-                <app-directory-explorer [category]="'optional-subjects'" [categoryName]="'Optional Subjects'">
-                </app-directory-explorer>
-            </div>
-
-            <!-- Qualifying Paper -->
-            <div *ngIf="topicwiseSubTab === 'qualifying'" class="tab-content">
-                <app-directory-explorer [category]="'qualifying-paper'" [categoryName]="'Qualifying Paper'">
-                </app-directory-explorer>
-            </div>
+        <div class="message success" role="status" *ngIf="topicwiseCategoryMessage">
+            {{ topicwiseCategoryMessage }}
         </div>
+        <div class="message error" role="alert" *ngIf="topicwiseCategoryError">
+            {{ topicwiseCategoryError }}
+        </div>
+
+        <form class="topicwise-category-form" *ngIf="topicwiseCategoryFormVisible"
+            (ngSubmit)="createTopicwiseCategory()">
+            <label>
+                <span>Section name (English) *</span>
+                <input name="topicwiseCategoryName" [(ngModel)]="topicwiseCategoryName"
+                    maxlength="80" required placeholder="e.g. Geography">
+            </label>
+            <label>
+                <span>Section name (Hindi)</span>
+                <input name="topicwiseCategoryNameHi" [(ngModel)]="topicwiseCategoryNameHi"
+                    maxlength="80" placeholder="हिंदी नाम (optional)">
+            </label>
+            <label>
+                <span>Group</span>
+                <select name="topicwiseCategoryGroup" [(ngModel)]="topicwiseCategoryGroup">
+                    <option value="prelims">Prelims</option>
+                    <option value="mains">Mains</option>
+                </select>
+            </label>
+            <div class="topicwise-category-form-actions">
+                <button class="btn btn-primary" type="submit"
+                    [disabled]="topicwiseCategorySaving || !topicwiseCategoryName.trim()">
+                    Create section
+                </button>
+                <button class="btn btn-secondary" type="button"
+                    (click)="topicwiseCategoryFormVisible = false"
+                    [disabled]="topicwiseCategorySaving">
+                    Cancel
+                </button>
+            </div>
+        </form>
+
+        <div class="loading" *ngIf="topicwiseCategoriesLoading">Loading topicwise sections...</div>
+        <ng-container *ngIf="!topicwiseCategoriesLoading">
+            <div class="topicwise-category-tabs" *ngIf="topicwiseCategories.length">
+                <div class="topicwise-category-tab" *ngFor="let category of topicwiseCategories">
+                    <button class="subtab-button"
+                        [class.active]="activeTopicwiseCategoryKey === category.key"
+                        (click)="activeTopicwiseCategoryKey = category.key">
+                        {{ category.name }}
+                        <small>{{ category.group | titlecase }}</small>
+                    </button>
+                    <button class="topicwise-delete-button" type="button"
+                        [disabled]="topicwiseCategorySaving"
+                        [attr.aria-label]="'Delete ' + category.name"
+                        (click)="deleteTopicwiseCategory(category)">
+                        <i class="fa fa-trash"></i>
+                    </button>
+                </div>
+            </div>
+            <app-directory-explorer *ngIf="selectedTopicwiseCategory() as category"
+                [category]="category.key" [categoryName]="category.name">
+            </app-directory-explorer>
+            <div class="topicwise-empty-state"
+                *ngIf="!topicwiseCategories.length && !topicwiseCategoryError">
+                No topicwise sections yet. Create a section to start adding folders and file links.
+            </div>
+        </ng-container>
     </div>
     <div *ngIf="activeTab === 'videos'" class="tab-content">
         <!-- Subtabs for video categories -->

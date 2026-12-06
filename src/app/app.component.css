@@ -399,10 +399,12 @@
 ============================ */
 .content-area {
   flex: 1;
+  width: 100%;
   min-width: 0;
   padding: 1.8rem;
   background: var(--admin-canvas, #f4f7fb);
   overflow-y: auto;
+  overflow-x: auto;
   transition: all 0.3s ease;
 }
 
@@ -444,6 +446,7 @@
 
 .content-wrapper {
   width: 100%;
+  max-width: none;
   min-width: 0;
 }
 

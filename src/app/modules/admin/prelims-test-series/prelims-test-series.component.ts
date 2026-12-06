@@ -23,7 +23,15 @@ import { richTextMinLength, richTextRequired } from '../../../shared/forms/rich-
 import { PrelimsTSService, PrelimsTestSeries, TestDate } from '../../../shared/services/prelims-ts.service';
 import { QbankQuestion, QuestionBankSuiteStateService } from '../question-bank-suite/question-bank-suite-state.service';
 import { ConfirmDialogService } from '../../../shared/services/confirm-dialog.service';
+import { QuestionUsageInfoDialogComponent } from '../../../shared/components/question-usage-info-dialog/question-usage-info-dialog.component';
 import { ReopenExamDialogComponent } from '../../tests/reopen-exam-dialog/reopen-exam-dialog.component';
+
+const seriesDateFormatter = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'Asia/Kolkata',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit'
+});
 
 @Component({
   selector: 'app-prelims-test-series',
@@ -106,8 +114,9 @@ export class PrelimsTestSeriesComponent implements OnInit {
     };
 
     for (const test of this.questionBank.tests()) {
-      if (test.kind !== 'PRELIMS' || test.status === 'draft') continue;
-      merge(test.questionIds, `Test: ${test.title || test.exam || test.id}`);
+      if (test.kind !== 'PRELIMS') continue;
+      const prefix = test.status === 'draft' ? 'Draft ' : '';
+      merge(test.questionIds, `${prefix}Test: ${test.title || test.exam || test.id}`);
     }
 
     for (const series of this.testSeries()) {
@@ -532,6 +541,24 @@ export class PrelimsTestSeriesComponent implements OnInit {
     if (checked) selected.add(questionId);
     else selected.delete(questionId);
     this.selectedSeriesQuestionIds = [...selected];
+    if (checked) {
+      const question = this.questionBank.questions().find(item => item.id === questionId);
+      if (question) this.showQuestionUsage(question);
+    }
+  }
+
+  private showQuestionUsage(question: QbankQuestion): void {
+    const usages = this.usedInTests(question);
+    if (!usages.length) return;
+
+    this.dialog.open(QuestionUsageInfoDialogComponent, {
+      data: { usages },
+      width: '560px',
+      maxWidth: 'calc(100vw - 32px)',
+      maxHeight: 'calc(100vh - 24px)',
+      ariaLabelledBy: 'question-usage-title',
+      autoFocus: false
+    });
   }
 
   usedInExams(question: QbankQuestion): string[] {
@@ -593,6 +620,8 @@ export class PrelimsTestSeriesComponent implements OnInit {
 
   // CRUD Operations
   deleteTestSeries(id: string) {
+    const series = this.testSeries().find(item => item._id === id);
+    if (series && this.isSeriesCompleted(series)) return;
     this.confirmDialog.ask({title: 'Delete test series?', message: 'This action cannot be undone.'}).subscribe(() => {
       this.prelimsTSService.deleteTestSeries(id).subscribe({
         next: () => {
@@ -605,6 +634,14 @@ export class PrelimsTestSeriesComponent implements OnInit {
         }
       });
     });
+  }
+
+  isSeriesCompleted(series: PrelimsTestSeries): boolean {
+    const endDate = new Date(series.endDate);
+    return series.status === 'completed' ||
+      ((!series.status || series.status === 'live') &&
+        Number.isFinite(endDate.getTime()) &&
+        seriesDateFormatter.format(endDate) < seriesDateFormatter.format(new Date()));
   }
 
   toggleStatus(testSeries: PrelimsTestSeries) {

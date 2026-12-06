@@ -10,6 +10,7 @@ import { CKEditorModule } from '@ckeditor/ckeditor5-angular';
 import ClassicEditor from '@ckeditor/ckeditor5-build-classic';
 import { TestService } from '../../../shared/services/test.service';
 import { ReopenExamDialogComponent } from '../../tests/reopen-exam-dialog/reopen-exam-dialog.component';
+import { QuestionUsageInfoDialogComponent } from '../../../shared/components/question-usage-info-dialog/question-usage-info-dialog.component';
 import { environment } from '../../../../environment/environment';
 import {
   QbankKind,
@@ -131,6 +132,7 @@ export class QuestionBankSuitePageComponent {
   questionFormVisible = false;
   questionError = '';
   questionDraft = createQuestion('PRELIMS', this.store.emptyState().masters);
+  selectedQuestionIds = new Set<string>();
   optionsText = '';
   tagsText = '';
   selectedQuestionTags: string[] = [];
@@ -158,7 +160,9 @@ export class QuestionBankSuitePageComponent {
   constructor() {
     this.route.data.subscribe(data => {
       this.page.set(typeof data['page'] === 'string' ? data['page'] : 'dashboard');
-      this.kind.set(data['kind'] === 'MAINS' ? 'MAINS' : 'PRELIMS');
+      const kind = data['kind'] === 'MAINS' ? 'MAINS' : 'PRELIMS';
+      if (this.kind() !== kind) this.selectedQuestionIds = new Set();
+      this.kind.set(kind);
     });
     this.route.paramMap.subscribe(params => {
       this.testId.set(params.get('id') || '');
@@ -191,13 +195,15 @@ export class QuestionBankSuitePageComponent {
       this.editorKey = key;
       this.initializeTestDraft(id, kind, state.tests, state.masters, seriesContext);
     });
-    this.loadExternalTestUsage();
+    this.loadExternalTestUsage('pre');
+    this.loadExternalTestUsage('mains');
   }
 
-  private loadExternalTestUsage(): void {
+  private loadExternalTestUsage(kind: 'pre' | 'mains'): void {
+    const seriesType = kind === 'pre' ? 'prelims-ts' : 'mains-ts';
     this.http.get<{ data?: Array<Record<string, unknown>> }>(
-      `${environment.apiUrl}/mains-ts/admin`,
-      { params: { limit: 500 } }
+      `${environment.apiUrl}/${seriesType}/admin`,
+      { params: { limit: 100 } }
     ).subscribe({
       next: response => {
         const seriesList = Array.isArray(response?.data)
@@ -208,7 +214,7 @@ export class QuestionBankSuitePageComponent {
         for (const series of seriesList) {
           const seriesName = typeof series['name'] === 'string'
             ? series['name']
-            : 'Mains Test Series';
+            : `${kind === 'pre' ? 'Prelims' : 'Mains'} Test Series`;
           const testDates = Array.isArray(series['testDates'])
             ? series['testDates'] as Array<Record<string, unknown>>
             : [];
@@ -232,7 +238,7 @@ export class QuestionBankSuitePageComponent {
 
         this.externalTestUsage.set(usage);
       },
-      error: error => console.error('Unable to load Mains test-series question usage:', error)
+      error: error => console.error(`Unable to load ${kind} test-series question usage:`, error)
     });
   }
 
@@ -294,12 +300,13 @@ export class QuestionBankSuitePageComponent {
     const labels: string[] = [];
 
     for (const test of this.store.tests()) {
-      if (test.status === 'draft' || test.kind !== question.kind) continue;
+      if (test.kind !== question.kind) continue;
       if (!test.questionIds.includes(question.id)) continue;
 
+      const prefix = test.status === 'draft' ? 'Draft ' : '';
       const label = test.seriesId
-        ? `Test Series: ${test.title || test.id}`
-        : `Test: ${test.title || test.id}`;
+        ? `${prefix}Test Series: ${test.title || test.id}`
+        : `${prefix}Test: ${test.title || test.id}`;
       if (!labels.includes(label)) labels.push(label);
     }
 
@@ -421,8 +428,7 @@ export class QuestionBankSuitePageComponent {
   }
 
   deleteQuestion(question: QbankQuestion): void {
-    const isUsed = this.store.tests().some(test => test.questionIds.includes(question.id));
-    if (isUsed) {
+    if (this.isQuestionUsed(question)) {
       window.alert('This question is used by a test. Remove it from the test before deleting it.');
       return;
     }
@@ -431,6 +437,81 @@ export class QuestionBankSuitePageComponent {
       const current = state.questions.find(item => item.id === question.id);
       if (current) current.deleted = true;
     });
+    const selected = new Set(this.selectedQuestionIds);
+    selected.delete(question.id);
+    this.selectedQuestionIds = selected;
+  }
+
+  toggleQuestionSelection(questionId: string, checked: boolean): void {
+    const selected = new Set(this.selectedQuestionIds);
+    if (checked) selected.add(questionId);
+    else selected.delete(questionId);
+    this.selectedQuestionIds = selected;
+  }
+
+  allVisibleQuestionsSelected(): boolean {
+    const questions = this.questionsForKind();
+    return questions.length > 0 && questions.every(question => this.selectedQuestionIds.has(question.id));
+  }
+
+  someVisibleQuestionsSelected(): boolean {
+    const questions = this.questionsForKind();
+    return questions.some(question => this.selectedQuestionIds.has(question.id)) &&
+      !this.allVisibleQuestionsSelected();
+  }
+
+  toggleVisibleQuestionSelection(checked: boolean): void {
+    const selected = new Set(this.selectedQuestionIds);
+    for (const question of this.questionsForKind()) {
+      if (checked) selected.add(question.id);
+      else selected.delete(question.id);
+    }
+    this.selectedQuestionIds = selected;
+  }
+
+  selectedQuestionCount(): number {
+    return this.questionsForKindValue(this.kind())
+      .filter(question => this.selectedQuestionIds.has(question.id)).length;
+  }
+
+  deleteSelectedQuestions(): void {
+    const selected = this.questionsForKindValue(this.kind())
+      .filter(question => this.selectedQuestionIds.has(question.id));
+    if (!selected.length) {
+      this.selectedQuestionIds = new Set();
+      return;
+    }
+
+    const deletable = selected.filter(question => !this.isQuestionUsed(question));
+    const skippedCount = selected.length - deletable.length;
+    if (!deletable.length) {
+      window.alert('Selected questions are used by tests. Remove them from the tests before deleting.');
+      return;
+    }
+
+    const skippedMessage = skippedCount
+      ? ` ${skippedCount} question(s) used by tests will be kept.`
+      : '';
+    if (!window.confirm(`Delete ${deletable.length} selected question(s)? They will be hidden from the question bank.${skippedMessage}`)) {
+      return;
+    }
+
+    const deleteIds = new Set(deletable.map(question => question.id));
+    this.store.update(state => {
+      for (const question of state.questions) {
+        if (deleteIds.has(question.id)) question.deleted = true;
+      }
+    });
+    this.selectedQuestionIds = new Set();
+    const deletedMessage = `${deletable.length} question(s) deleted.`;
+    const resultMessage = skippedCount
+      ? `${deletedMessage} ${skippedCount} used question(s) were kept.`
+      : deletedMessage;
+    this.snackBar.open(resultMessage, 'Close', { duration: 5000 });
+  }
+
+  private isQuestionUsed(question: QbankQuestion): boolean {
+    return this.store.tests().some(test => test.questionIds.includes(question.id));
   }
 
   createTest(): void {
@@ -510,6 +591,24 @@ export class QuestionBankSuitePageComponent {
     if (checked) selected.add(questionId);
     else selected.delete(questionId);
     this.testDraft = { ...this.testDraft, questionIds: [...selected] };
+    if (checked) {
+      const question = this.store.questions().find(item => item.id === questionId);
+      if (question) this.showQuestionUsage(question);
+    }
+  }
+
+  private showQuestionUsage(question: QbankQuestion): void {
+    const usages = this.usedInTests(question);
+    if (!usages.length) return;
+
+    this.dialog.open(QuestionUsageInfoDialogComponent, {
+      data: { usages },
+      width: '560px',
+      maxWidth: 'calc(100vw - 32px)',
+      maxHeight: 'calc(100vh - 24px)',
+      ariaLabelledBy: 'question-usage-title',
+      autoFocus: false
+    });
   }
 
   setTestStatus(test: QbankTest, status: string): void {
@@ -601,6 +700,7 @@ export class QuestionBankSuitePageComponent {
   }
 
   deleteTest(test: QbankTest): void {
+    if (test.status === 'completed') return;
     if (!window.confirm(`Delete "${test.title}"?`)) return;
     this.store.update(state => {
       state.tests = state.tests.filter(item => item.id !== test.id);

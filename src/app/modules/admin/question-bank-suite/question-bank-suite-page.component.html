@@ -162,10 +162,26 @@
         <input class="search" name="questionSearch" [(ngModel)]="questionSearch" placeholder="Search questions, exam, subject or tag">
         <a class="button" [routerLink]="['/question-bank-suite', kind().toLowerCase(), 'import']">Import questions</a>
       </div>
+      <div class="question-selection-toolbar" *ngIf="questionsForKind().length">
+        <label class="select-all-questions">
+          <input type="checkbox" [checked]="allVisibleQuestionsSelected()"
+                 [indeterminate]="someVisibleQuestionsSelected()"
+                 (change)="toggleVisibleQuestionSelection($any($event.target).checked)">
+          <span>Select all visible ({{ questionsForKind().length }})</span>
+        </label>
+        <span class="muted">{{ selectedQuestionCount() }} selected</span>
+        <button type="button" class="button small danger" [disabled]="!selectedQuestionCount()"
+                (click)="deleteSelectedQuestions()">Delete selected</button>
+      </div>
       <div class="question-list" *ngIf="questionsForKind().length; else noQuestions">
         <article class="question-row" *ngFor="let question of questionsForKind(); let i = index">
           <div class="question-content">
             <div class="question-meta">
+              <label class="question-select">
+                <input type="checkbox" [checked]="selectedQuestionIds.has(question.id)"
+                       [attr.aria-label]="'Select question ' + (i + 1)"
+                       (change)="toggleQuestionSelection(question.id, $any($event.target).checked)">
+              </label>
               <span class="badge">{{ question.exam || 'No exam' }}</span>
               <span class="badge muted">{{ question.subject || 'No subject' }}</span>
               <div class="tag-list" *ngIf="question.tags?.length"><span *ngFor="let tag of question.tags" [class.highlighted]="isHighlightedTag(tag)">#{{ tag }}</span></div>
@@ -275,7 +291,7 @@
 
           <footer class="test-card-actions">
             <button type="button" class="button small" (click)="editTest(test)"><mat-icon>edit</mat-icon>Edit/View</button>
-            <button type="button" class="button small danger" (click)="deleteTest(test)"><mat-icon>delete</mat-icon>Delete</button>
+            <button type="button" class="button small danger" *ngIf="test.status !== 'completed'" (click)="deleteTest(test)"><mat-icon>delete</mat-icon>Delete</button>
             <button type="button" class="button small" (click)="reopenTestForStudent(test)" [disabled]="reopeningTestId() === test.id">
               <mat-icon>lock_open</mat-icon>{{ reopeningTestId() === test.id ? 'Reopening…' : 'Reopen for student' }}
             </button>

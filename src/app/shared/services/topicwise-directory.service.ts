@@ -4,6 +4,14 @@ import { Observable } from 'rxjs';
 import { TopicwiseDirectoryItem } from '../../core/models/topicwise-directory.model';
 import { environment } from '../../../environment/environment';
 
+export interface TopicwiseCategory {
+  _id: string;
+  key: string;
+  name: string;
+  nameHi?: string;
+  group: 'prelims' | 'mains';
+}
+
 @Injectable({
   providedIn: 'root'
 })
@@ -12,6 +20,18 @@ export class TopicwiseDirectoryService {
     private apiVideoUrl = `${environment.apiUrl}/videoLecture`;
 
   constructor(private http: HttpClient) {}
+
+  getCategories(): Observable<{ success: boolean; categories: TopicwiseCategory[] }> {
+    return this.http.get<{ success: boolean; categories: TopicwiseCategory[] }>(`${this.apiUrl}/categories`);
+  }
+
+  createCategory(category: Pick<TopicwiseCategory, 'name' | 'nameHi' | 'group'>): Observable<{ success: boolean; category: TopicwiseCategory }> {
+    return this.http.post<{ success: boolean; category: TopicwiseCategory }>(`${this.apiUrl}/categories`, category);
+  }
+
+  deleteCategory(id: string): Observable<{ success: boolean; deletedItemCount: number }> {
+    return this.http.delete<{ success: boolean; deletedItemCount: number }>(`${this.apiUrl}/categories/${id}`);
+  }
 
   // Create folder
   createFolder(category: string, name: string, parentId: string | null = null): Observable<any> {

@@ -111,27 +111,22 @@ body {
   --admin-section-radius: 16px;
 }
 
-/* Let routed Admin page roots use the full responsive workspace width. */
-.content-wrapper > * > :is(
-  .faq-page,
-  .page,
-  .directory-container,
-  .manage-programs-container,
-  .demo-tests-container,
-  .meeting-container,
-  .mains-question-management,
-  .tag-management,
-  .test-series-container,
-  .syllabus-master,
-  .admin-news,
-  .quizzes-container,
-  .questions-management,
-  .live-tests-container
-) {
+/* Use one shared workspace inset for every routed Admin page. */
+.content-wrapper > *:not(router-outlet) {
+  display: block;
   width: 100% !important;
   max-width: none !important;
   min-width: 0;
-  margin-inline: 0 !important;
+  margin: 0 !important;
+  box-sizing: border-box;
+}
+
+.content-wrapper > *:not(router-outlet) > :first-child {
+  width: 100% !important;
+  max-width: none !important;
+  min-width: 0;
+  margin: 0 !important;
+  padding: 0 0 24px !important;
   box-sizing: border-box;
 }
 
@@ -170,7 +165,7 @@ body button:not([mat-icon-button]) {
   transition: transform .2s ease, box-shadow .2s ease, background .2s ease;
 }
 
-body button:not([mat-icon-button]):hover:not(:disabled) {
+body button:not([mat-icon-button]):not(.toggle-password):not(.password-toggle):hover:not(:disabled) {
   transform: translateY(-1px);
 }
 

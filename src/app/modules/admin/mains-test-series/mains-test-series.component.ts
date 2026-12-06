@@ -26,7 +26,15 @@ import ClassicEditor from '@ckeditor/ckeditor5-build-classic';
 import { richTextMinLength, richTextRequired } from '../../../shared/forms/rich-text-validators';
 import { QbankQuestion, QuestionBankSuiteStateService } from '../question-bank-suite/question-bank-suite-state.service';
 import { ConfirmDialogService } from '../../../shared/services/confirm-dialog.service';
+import { QuestionUsageInfoDialogComponent } from '../../../shared/components/question-usage-info-dialog/question-usage-info-dialog.component';
 import { ReopenExamDialogComponent } from '../../tests/reopen-exam-dialog/reopen-exam-dialog.component';
+
+const seriesDateFormatter = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'Asia/Kolkata',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit'
+});
 
 export interface MainsTestDate {
   date: Date | string;
@@ -38,6 +46,8 @@ export interface MainsTestDate {
 
 export interface MainsTestSeries {
   _id?: string;
+  subject?: string;
+  optionalSubject?: string;
   name: string;
   nameHi?: string;
   description: string;
@@ -50,6 +60,7 @@ export interface MainsTestSeries {
   createdAt?: Date;
   updatedAt?: Date;
   totalTests?: number;
+  status?: 'draft' | 'scheduled' | 'live' | 'completed';
 }
 
 @Component({
@@ -102,6 +113,16 @@ export class MainsTestSeriesComponent implements OnInit {
   private confirmDialog = inject(ConfirmDialogService);
   private router = inject(Router);
   readonly questionBank = inject(QuestionBankSuiteStateService);
+  readonly optionalSubjectOptions = computed(() => {
+    const names = new Map<string, string>();
+    (this.questionBank.masters()?.optionals || []).forEach(optional => {
+      const subject = optional.name;
+      const name = subject.trim();
+      const key = name.toLocaleLowerCase();
+      if (name && !names.has(key)) names.set(key, name);
+    });
+    return [...names.values()];
+  });
 
   // Main data
   testSeries = signal<MainsTestSeries[]>([]);
@@ -133,8 +154,9 @@ export class MainsTestSeriesComponent implements OnInit {
     };
 
     for (const test of this.questionBank.tests()) {
-      if (test.kind !== 'MAINS' || test.status === 'draft') continue;
-      merge(test.questionIds, `Test: ${test.title || test.exam || test.id}`);
+      if (test.kind !== 'MAINS') continue;
+      const prefix = test.status === 'draft' ? 'Draft ' : '';
+      merge(test.questionIds, `${prefix}Test: ${test.title || test.exam || test.id}`);
     }
 
     for (const series of this.testSeries()) {
@@ -157,6 +179,8 @@ export class MainsTestSeriesComponent implements OnInit {
 
   initForm() {
     this.testSeriesForm = this.fb.group({
+      subject: [''],
+      optionalSubject: [''],
       name: ['', [Validators.required, Validators.minLength(3)]],
       nameHi: [''],
       description: ['', [richTextRequired, richTextMinLength(10)]],
@@ -255,6 +279,8 @@ export class MainsTestSeriesComponent implements OnInit {
 
   resetForm() {
     this.testSeriesForm.reset({
+      subject: '',
+      optionalSubject: '',
       name: '',
       nameHi: '',
       description: '',
@@ -273,6 +299,8 @@ export class MainsTestSeriesComponent implements OnInit {
 
   patchFormData(series: MainsTestSeries) {
     this.testSeriesForm.patchValue({
+      subject: series.subject || '',
+      optionalSubject: series.optionalSubject || '',
       name: series.name,
       nameHi: series.nameHi || '',
       description: series.description,
@@ -453,6 +481,8 @@ export class MainsTestSeriesComponent implements OnInit {
     const formValue = this.testSeriesForm.value;
     
     const testSeriesData: MainsTestSeries = {
+      subject: formValue.subject || '',
+      optionalSubject: formValue.optionalSubject || '',
       name: formValue.name,
       nameHi: formValue.nameHi || '',
       description: formValue.description,
@@ -534,6 +564,24 @@ export class MainsTestSeriesComponent implements OnInit {
     if (checked) selected.add(questionId);
     else selected.delete(questionId);
     this.selectedSeriesQuestionIds = [...selected];
+    if (checked) {
+      const question = this.questionBank.questions().find(item => item.id === questionId);
+      if (question) this.showQuestionUsage(question);
+    }
+  }
+
+  private showQuestionUsage(question: QbankQuestion): void {
+    const usages = this.usedInTests(question);
+    if (!usages.length) return;
+
+    this.dialog.open(QuestionUsageInfoDialogComponent, {
+      data: { usages },
+      width: '560px',
+      maxWidth: 'calc(100vw - 32px)',
+      maxHeight: 'calc(100vh - 24px)',
+      ariaLabelledBy: 'question-usage-title',
+      autoFocus: false
+    });
   }
 
   usedInExams(question: QbankQuestion): string[] {
@@ -594,8 +642,19 @@ export class MainsTestSeriesComponent implements OnInit {
   }
 
   deleteTestSeries(id: string) {
+    const series = this.testSeries().find(item => item._id === id);
+    if (series && this.isSeriesCompleted(series)) return;
     this.confirmDialog.ask({title: 'Delete test series?', message: 'This action cannot be undone.'}).subscribe(() => this.http.delete(`${this.api}/${id}`).subscribe({next: () => this.loadTestSeries(), error: e => this.snackBar.open(e.error?.message || 'Unable to delete.', 'Close', {duration: 4000})}));
   }
+
+  isSeriesCompleted(series: MainsTestSeries): boolean {
+    const endDate = new Date(series.endDate);
+    return series.status === 'completed' ||
+      ((!series.status || series.status === 'live') &&
+        Number.isFinite(endDate.getTime()) &&
+        seriesDateFormatter.format(endDate) < seriesDateFormatter.format(new Date()));
+  }
+
   toggleStatus(series: MainsTestSeries) {
     this.http.patch(`${this.api}/${series._id}/toggle-status`, {}).subscribe({next: () => this.loadTestSeries(), error: e => this.snackBar.open(e.error?.message || 'Unable to update.', 'Close', {duration: 4000})});
   }

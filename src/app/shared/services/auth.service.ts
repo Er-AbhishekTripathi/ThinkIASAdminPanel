@@ -168,7 +168,8 @@ export class AuthService {
         ? { ...item, name: 'Exam Monitoring', path: '/exam-monitoring', icon: 'videocam' }
         : item
     );
-    const adminMenu = this.currentUserSignal()?.role === 'admin'
+    const isAdmin = this.currentUserSignal()?.role === 'admin';
+    const adminMenu = isAdmin
       ? adminTools.map(item => {
           if (item.name !== 'Mains Section') return item;
           const children = [...(item.children || [])];
@@ -184,10 +185,16 @@ export class AuthService {
           return { ...item, children };
         })
       : adminTools;
-    const isHiddenAdminPage = (path?: string) =>
-      this.isCareersItem(path || '') ||
-      path === '/exam-monitoring' ||
-      path === 'exam-monitoring';
+    const hasMenuPath = (items: MenuItem[], paths: string[]): boolean =>
+      items.some(item =>
+        paths.includes(item.path) || (!!item.children && hasMenuPath(item.children, paths))
+      );
+    if (isAdmin && !hasMenuPath(adminMenu, ['/careers', 'careers', '/career', 'career'])) {
+      adminMenu.push({ name: 'Careers', path: '/careers', icon: 'work' });
+    }
+    if (isAdmin && !hasMenuPath(adminMenu, ['/exam-monitoring', 'exam-monitoring'])) {
+      adminMenu.push({ name: 'Exam Monitoring', path: '/exam-monitoring', icon: 'videocam' });
+    }
     const isLegacyTestSeriesItem = (item: MenuItem) =>
       item.name === 'Test Series' ||
       item.path === '/prelims-test-series' ||
@@ -225,14 +232,14 @@ export class AuthService {
       }, []);
 
     const visibleAdminMenu = filterSectionLinks(adminMenu
-      .filter(item => item.name !== 'Question Management' && !isLegacyTestSeriesItem(item) && !isHiddenAdminPage(item.path))
+      .filter(item => item.name !== 'Question Management' && !isLegacyTestSeriesItem(item))
       .map(item => ({
         ...item,
         children: item.children
-          ?.filter(child => !isLegacyTestSeriesItem(child) && !isHiddenAdminPage(child.path))
+          ?.filter(child => !isLegacyTestSeriesItem(child))
           .map(child => ({
             ...child,
-            children: child.children?.filter(grandchild => !isLegacyTestSeriesItem(grandchild) && !isHiddenAdminPage(grandchild.path))
+            children: child.children?.filter(grandchild => !isLegacyTestSeriesItem(grandchild))
           }))
       })));
 

@@ -373,7 +373,7 @@
             {{ series.isActive ? 'Deactivate' : 'Activate' }}
           </button>
           
-          <button mat-button color="warn" (click)="deleteTestSeries(series._id || '')">
+          <button mat-button color="warn" *ngIf="!isSeriesCompleted(series)" (click)="deleteTestSeries(series._id || '')">
             <mat-icon>delete</mat-icon>
             {{ 'Delete' | t }}
           </button>

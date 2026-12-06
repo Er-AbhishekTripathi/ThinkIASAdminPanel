@@ -1,9 +1,10 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { ReactiveFormsModule, FormBuilder, FormGroup, Validators, FormArray, AbstractControl, ValidationErrors } from '@angular/forms';
+import { FormsModule, ReactiveFormsModule, FormBuilder, FormGroup, Validators, FormArray, AbstractControl, ValidationErrors } from '@angular/forms';
 import { AdminService } from '../../../shared/services/admin.service';
 import { HttpClientModule } from '@angular/common/http';
 import { DirectoryExplorerComponent } from '../../../shared/components/directory-explorer/directory-explorer.component';
+import { TopicwiseCategory, TopicwiseDirectoryService } from '../../../shared/services/topicwise-directory.service';
 
 // Custom validator for at least one language
 export function atLeastOneLanguageValidator(control: AbstractControl): ValidationErrors | null {
@@ -37,6 +38,7 @@ export function atLeastOneLanguageValidator(control: AbstractControl): Validatio
   standalone: true,
   imports: [
     CommonModule, 
+    FormsModule,
     ReactiveFormsModule, 
     HttpClientModule,
     DirectoryExplorerComponent
@@ -51,8 +53,16 @@ export class SyllabusMasterComponent implements OnInit {
   // Syllabus subtabs
   syllabusSubTab: 'prelims' | 'mains' = 'prelims';
   
-  // Topicwise subtabs
-  topicwiseSubTab: 'prelims1' | 'prelims2' | 'gs1' | 'gs2' | 'gs3' | 'gs4' | 'essay' | 'optional' | 'qualifying' = 'prelims1';
+  topicwiseCategories: TopicwiseCategory[] = [];
+  activeTopicwiseCategoryKey: string | null = null;
+  topicwiseCategoriesLoading = false;
+  topicwiseCategoryFormVisible = false;
+  topicwiseCategorySaving = false;
+  topicwiseCategoryName = '';
+  topicwiseCategoryNameHi = '';
+  topicwiseCategoryGroup: 'prelims' | 'mains' = 'prelims';
+  topicwiseCategoryError = '';
+  topicwiseCategoryMessage = '';
   
   // Video subtabs
   videoSubTab: 'gs1' | 'gs2' | 'gs3' | 'gs4' | 'essay' | 'qualifying' | 'strategy' | 'current' | 'mock' = 'gs1';
@@ -91,7 +101,8 @@ export class SyllabusMasterComponent implements OnInit {
 
   constructor(
     private fb: FormBuilder,
-    private adminService: AdminService
+    private adminService: AdminService,
+    private topicwiseDirectoryService: TopicwiseDirectoryService
   ) {
     this.prelimsForm = this.createPrelimsForm();
     this.mainsForm = this.createMainsForm();
@@ -100,6 +111,7 @@ export class SyllabusMasterComponent implements OnInit {
   ngOnInit() {
     this.loadPrelimsData();
     this.loadMainsData();
+    this.loadTopicwiseCategories();
   }
 
   // Main Tab Management - Added 'videos'
@@ -126,8 +138,86 @@ export class SyllabusMasterComponent implements OnInit {
     }
   }
 
-  switchTopicwiseSubTab(subtab: 'prelims1' | 'prelims2' | 'gs1' | 'gs2' | 'gs3' | 'gs4' | 'essay' | 'optional' | 'qualifying'): void {
-    this.topicwiseSubTab = subtab;
+  loadTopicwiseCategories(): void {
+    this.topicwiseCategoriesLoading = true;
+    this.topicwiseCategoryError = '';
+    this.topicwiseDirectoryService.getCategories().subscribe({
+      next: response => {
+        this.topicwiseCategories = response.categories || [];
+        if (!this.topicwiseCategories.some(category => category.key === this.activeTopicwiseCategoryKey)) {
+          this.activeTopicwiseCategoryKey = this.topicwiseCategories[0]?.key || null;
+        }
+        this.topicwiseCategoriesLoading = false;
+      },
+      error: error => {
+        this.topicwiseCategoryError = error.error?.message || 'Could not load topicwise sections.';
+        this.topicwiseCategoriesLoading = false;
+      }
+    });
+  }
+
+  selectedTopicwiseCategory(): TopicwiseCategory | null {
+    return this.topicwiseCategories.find(category => category.key === this.activeTopicwiseCategoryKey) || null;
+  }
+
+  createTopicwiseCategory(): void {
+    const name = this.topicwiseCategoryName.trim();
+    const nameHi = this.topicwiseCategoryNameHi.trim();
+    if (!name) {
+      this.topicwiseCategoryError = 'Enter a section name.';
+      return;
+    }
+
+    this.topicwiseCategorySaving = true;
+    this.topicwiseCategoryError = '';
+    this.topicwiseCategoryMessage = '';
+    this.topicwiseDirectoryService.createCategory({
+      name,
+      nameHi,
+      group: this.topicwiseCategoryGroup
+    }).subscribe({
+      next: response => {
+        this.topicwiseCategories = [...this.topicwiseCategories, response.category]
+          .sort((left, right) => left.group.localeCompare(right.group) || left.name.localeCompare(right.name));
+        this.activeTopicwiseCategoryKey = response.category.key;
+        this.topicwiseCategoryName = '';
+        this.topicwiseCategoryNameHi = '';
+        this.topicwiseCategoryGroup = 'prelims';
+        this.topicwiseCategoryFormVisible = false;
+        this.topicwiseCategorySaving = false;
+        this.topicwiseCategoryMessage = 'Topicwise section created successfully.';
+      },
+      error: error => {
+        this.topicwiseCategoryError = error.error?.message || 'Could not create the topicwise section.';
+        this.topicwiseCategorySaving = false;
+      }
+    });
+  }
+
+  deleteTopicwiseCategory(category: TopicwiseCategory): void {
+    const confirmed = window.confirm(
+      `Permanently delete "${category.name}" and all folders and files inside it? This cannot be undone.`
+    );
+    if (!confirmed) return;
+
+    this.topicwiseCategorySaving = true;
+    this.topicwiseCategoryError = '';
+    this.topicwiseCategoryMessage = '';
+    this.topicwiseDirectoryService.deleteCategory(category._id).subscribe({
+      next: response => {
+        this.topicwiseCategories = this.topicwiseCategories.filter(item => item._id !== category._id);
+        if (this.activeTopicwiseCategoryKey === category.key) {
+          this.activeTopicwiseCategoryKey = this.topicwiseCategories[0]?.key || null;
+        }
+        this.topicwiseCategorySaving = false;
+        this.topicwiseCategoryMessage =
+          `"${category.name}" and ${response.deletedItemCount} folder/file item(s) deleted permanently.`;
+      },
+      error: error => {
+        this.topicwiseCategoryError = error.error?.message || 'Could not delete the topicwise section.';
+        this.topicwiseCategorySaving = false;
+      }
+    });
   }
 
   // New method for video subtabs

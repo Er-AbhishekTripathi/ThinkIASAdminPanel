@@ -1,8 +1,10 @@
 /* mains-test-series.component.css */
 .test-series-container {
-  padding: 20px;
-  max-width: 1400px;
-  margin: 0 auto;
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 0 0 24px;
+  box-sizing: border-box;
 }
 
 /* Header */
@@ -367,7 +369,7 @@ mat-card-subtitle {
 }
 
 /* Responsive Design */
-@media (max-width: 768px) {
+@media (max-width: 960px) {
   .test-series-grid {
     grid-template-columns: 1fr;
   }

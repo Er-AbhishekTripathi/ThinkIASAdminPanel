@@ -46,7 +46,7 @@ interface Session {
       <div class="preview">
         <img *ngIf="item.latestSnapshotUrl" [src]="item.latestSnapshotUrl" alt="Latest snapshot" referrerpolicy="no-referrer">
         <span *ngIf="!item.latestSnapshotUrl">{{ 'No snapshot' | t }}</span>
-        <b [class.online]="item.online">{{ (item.online?'LIVE':(item.status|uppercase)) | t }}</b>
+        <b [class.online]="item.online">{{ sessionStatus(item) | t }}</b>
         <button class="delete overlay-delete" type="button" (click)="deleteSession(item,$event)">Delete</button>
       </div>
       <h2>{{ (item.student?.fullName||'Student') | t }}</h2>
@@ -66,7 +66,7 @@ interface Session {
       </div>
       <div class="card-actions">
         <button class="watch" type="button" *ngIf="item.online" (click)="watch(item)">{{ '▶ Watch Live' | t }}</button>
-        <button type="button" class="recording" *ngIf="item.recordingUrl" (click)="viewRecording(item)">{{ '▶ Watch recording' | t }}</button>
+        <button type="button" class="recording" *ngIf="item.recordingUrl" (click)="viewRecording(item)">{{ '▶ Play recording' | t }}</button>
         <button class="delete" type="button" (click)="deleteSession(item,$event)">Delete</button>
       </div>
       <p *ngIf="item.status === 'completed' && !item.recordingUrl">{{ 'Recording upload pending' | t }}</p>
@@ -95,8 +95,9 @@ interface Session {
           <button type="button" (click)="closeViewer()">{{ '✕ Close' | t }}</button>
         </div>
       </header>
-      <video *ngIf="item.online" #liveVideo autoplay playsinline controls></video>
-      <video *ngIf="!item.online && item.recordingUrl" [src]="item.recordingUrl" playsinline controls preload="metadata"></video>
+      <video *ngIf="viewerMode()==='live'" #liveVideo autoplay playsinline controls></video>
+      <video *ngIf="viewerMode()==='recording' && item.recordingUrl" #recordingVideo [src]="item.recordingUrl" playsinline controls preload="metadata" (error)="recordingPlaybackFailed()"></video>
+      <button *ngIf="viewerMode()==='recording'" class="recording play-recording" type="button" (click)="playRecording()">▶ Play recording</button>
       <p>{{ (item.online ? 'Live screen, camera and audio from the student exam.' : 'Test finished. Screen sharing and recording have stopped.') | t }}</p>
     </section>
   </div>
@@ -125,6 +126,7 @@ button,a{background:#3f51b5;color:#fff;border:0;border-radius:7px;padding:10px 1
 .card-actions button{flex:1;min-width:120px}
 .watch{background:#c62828}
 .recording{background:#087f5b}
+.play-recording{margin-top:12px}
 .delete{background:#e53935!important;color:#fff!important;font-weight:800}
 .overlay-delete{position:absolute;left:8px;bottom:8px;z-index:3;padding:8px 14px}
 .viewer-actions{display:flex;gap:8px;flex-wrap:wrap}
@@ -141,8 +143,8 @@ button,a{background:#3f51b5;color:#fff;border:0;border-radius:7px;padding:10px 1
   `]
 })
 export class ExamMonitoringComponent implements OnInit,OnDestroy {
- private http=inject(HttpClient); @ViewChild('liveVideo') liveVideo?:ElementRef<HTMLVideoElement>;
- sessions=signal<Session[]>([]);loading=signal(true);activeTab=signal<'live'|'history'>('live');selected=signal<Session|null>(null);liveStatus=signal('Connecting to student camera...');
+ private http=inject(HttpClient); @ViewChild('liveVideo') liveVideo?:ElementRef<HTMLVideoElement>; @ViewChild('recordingVideo') recordingVideo?:ElementRef<HTMLVideoElement>;
+ sessions=signal<Session[]>([]);loading=signal(true);activeTab=signal<'live'|'history'>('live');selected=signal<Session|null>(null);viewerMode=signal<'live'|'recording'|null>(null);liveStatus=signal('Connecting to student camera...');
  private timer?:number;private answerTimer?:number;private peer?:RTCPeerConnection;private requestId='';private iceServers:RTCIceServer[]=[{urls:'stun:stun.l.google.com:19302'}];
  ngOnInit(){this.load();this.loadIceConfig();this.timer=window.setInterval(()=>this.load(false),5000)}
  ngOnDestroy(){if(this.timer)clearInterval(this.timer);this.closeViewer()}
@@ -151,14 +153,17 @@ export class ExamMonitoringComponent implements OnInit,OnDestroy {
    const current=this.selected();
    const updated=current?(r.data||[]).find((s:Session)=>s._id===current._id):null;
    if(updated){
-     if(!updated.online&&this.peer){this.closeViewer(false);this.activeTab.set('history');}
+     if(!updated.online&&this.peer){this.closeViewer(false);this.viewerMode.set(updated.recordingUrl?'recording':null);this.activeTab.set('history');}
      this.selected.set(updated);
      if(!updated.online)this.liveStatus.set(updated.recordingUrl?'Completed — recording ready':updated.status==='completed'?'Test completed. Recording upload pending.':'Student is offline.');
    } else if(current) this.closeViewer();
  },error:()=>this.loading.set(false)})}
- viewRecording(s:Session){this.closeViewer();this.selected.set(s);this.liveStatus.set('Completed — recording ready');}
+ viewRecording(s:Session){this.closeViewer();this.selected.set(s);this.viewerMode.set('recording');this.liveStatus.set('Completed — recording ready');window.setTimeout(()=>this.playRecording(),0);}
+ playRecording(){const video=this.recordingVideo?.nativeElement;if(video)video.play().catch(()=>this.liveStatus.set('Unable to play recording.'));}
+ recordingPlaybackFailed(){this.liveStatus.set('Unable to load recording video.');}
   visibleSessions():Session[]{return this.activeTab()==='live'?this.sessions().filter(x=>x.online):this.sessions()}
   liveCount():number{return this.sessions().filter(x=>x.online).length}
+ sessionStatus(session:Session):string{return session.online?'LIVE':session.status==='active'?'OFFLINE':session.status.toUpperCase()}
  deleteSession(s:Session,event?:Event){
   event?.stopPropagation();
   if(!confirm(`Delete this monitoring session for ${s.student?.fullName||'the student'}? This cannot be undone.`))return;
@@ -175,8 +180,8 @@ export class ExamMonitoringComponent implements OnInit,OnDestroy {
     error:err=>alert(err.error?.message||'Unable to delete sessions')
   });
  }
- watch(s:Session){if(!s.online)return;this.closeViewer(false);this.selected.set(s);this.liveStatus.set('Connecting to student camera...');window.setTimeout(()=>this.createViewer(s),0)}
- closeViewer(clear=true){if(this.answerTimer)clearInterval(this.answerTimer);this.answerTimer=undefined;this.peer?.close();this.peer=undefined;if(this.requestId&&this.selected())this.http.delete(`${environment.apiUrl}/proctoring/admin/sessions/${this.selected()!._id}/live`,{params:{requestId:this.requestId}}).subscribe();this.requestId='';if(this.liveVideo?.nativeElement)this.liveVideo.nativeElement.srcObject=null;if(clear)this.selected.set(null)}
+ watch(s:Session){if(!s.online)return;this.closeViewer(false);this.selected.set(s);this.viewerMode.set('live');this.liveStatus.set('Connecting to student camera...');window.setTimeout(()=>this.createViewer(s),0)}
+ closeViewer(clear=true){if(this.answerTimer)clearInterval(this.answerTimer);this.answerTimer=undefined;this.peer?.close();this.peer=undefined;if(this.requestId&&this.selected())this.http.delete(`${environment.apiUrl}/proctoring/admin/sessions/${this.selected()!._id}/live`,{params:{requestId:this.requestId}}).subscribe();this.requestId='';if(this.liveVideo?.nativeElement)this.liveVideo.nativeElement.srcObject=null;if(this.recordingVideo?.nativeElement)this.recordingVideo.nativeElement.pause();this.viewerMode.set(null);if(clear)this.selected.set(null)}
  private async loadIceConfig(){try{const r=await firstValueFrom(this.http.get<any>(`${environment.apiUrl}/proctoring/ice-config`));if(r?.data?.iceServers?.length)this.iceServers=r.data.iceServers}catch{}}
  private async createViewer(s:Session){if(this.selected()?._id!==s._id||!this.selected()?.online)return;try{const p=new RTCPeerConnection({iceServers:this.iceServers});this.peer=p;p.addTransceiver('video',{direction:'recvonly'});p.addTransceiver('audio',{direction:'recvonly'});p.ontrack=e=>{const v=this.liveVideo?.nativeElement;if(v){v.srcObject=e.streams[0];v.play().catch(()=>undefined)}this.liveStatus.set('LIVE')};p.oniceconnectionstatechange=()=>{if(['connected','completed'].includes(p.iceConnectionState))this.liveStatus.set('LIVE');if(p.iceConnectionState==='failed')this.liveStatus.set('Connection failed. Please reconnect.');if(p.iceConnectionState==='disconnected')this.liveStatus.set('Student connection interrupted.')};await p.setLocalDescription(await p.createOffer());await this.waitForIce(p);if(this.peer!==p)return;const r=await firstValueFrom(this.http.post<any>(`${environment.apiUrl}/proctoring/admin/sessions/${s._id}/live/offer`,{offer:p.localDescription?.toJSON()}));if(this.peer!==p){this.http.delete(`${environment.apiUrl}/proctoring/admin/sessions/${s._id}/live`,{params:{requestId:r.data.requestId}}).subscribe();return;}this.requestId=r.data.requestId;this.answerTimer=window.setInterval(()=>this.pollAnswer(s._id),1500);this.pollAnswer(s._id)}catch(e:any){if(this.selected()?._id===s._id)this.liveStatus.set(e?.error?.message||'Unable to start live view.')}}
  private pollAnswer(id:string){if(!this.requestId||this.peer?.remoteDescription)return;this.http.get<any>(`${environment.apiUrl}/proctoring/admin/sessions/${id}/live/answer`,{params:{requestId:this.requestId}}).subscribe({next:r=>{if(!r?.data?.answer||!this.peer||this.peer.remoteDescription)return;this.peer.setRemoteDescription(r.data.answer).catch(()=>this.liveStatus.set('Invalid student stream response.'));if(this.answerTimer)clearInterval(this.answerTimer)}})}

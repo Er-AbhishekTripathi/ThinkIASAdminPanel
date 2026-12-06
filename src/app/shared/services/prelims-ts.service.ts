@@ -22,6 +22,7 @@ export interface PrelimsTestSeries {
   endDate: Date | string;
   testDates: TestDate[];
   isActive: boolean;
+  status?: 'draft' | 'scheduled' | 'live' | 'completed';
   totalTests?: number;
   createdAt?: Date;
   updatedAt?: Date;
