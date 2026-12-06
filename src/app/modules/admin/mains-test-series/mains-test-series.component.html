@@ -81,14 +81,17 @@
                 <ckeditor class="rich-text-editor" [editor]="Editor" [config]="editorConfig" formControlName="descriptionHi"></ckeditor>
               </div>
 
-              <div class="rich-text-field full-width">
-                <label class="rich-text-label">{{ 'Introduction' | t }}</label>
-                <ckeditor class="rich-text-editor" [editor]="Editor" [config]="editorConfig" formControlName="intro"></ckeditor>
-              </div>
-
-              <div class="rich-text-field full-width">
-                <label class="rich-text-label">{{ 'Introduction (Hindi)' | t }}</label>
-                <ckeditor class="rich-text-editor" [editor]="Editor" [config]="editorConfig" formControlName="introHi"></ckeditor>
+              <div class="intro-editor-launch full-width">
+                <div class="intro-editor-copy">
+                  <mat-icon>translate</mat-icon>
+                  <div>
+                    <strong>{{ 'Introduction' | t }}</strong>
+                    <span>{{ 'Manage the English and Hindi introduction in a popup.' | t }}</span>
+                  </div>
+                </div>
+                <button type="button" mat-stroked-button color="primary" (click)="openIntroductionEditor()">
+                  <mat-icon>edit_note</mat-icon>{{ 'Add / Edit Intro' | t }}
+                </button>
               </div>
             </div>
           </div>
@@ -382,7 +385,10 @@
           <button mat-button color="primary" (click)="viewTestSeries(series._id || '')">
             <mat-icon>visibility</mat-icon>{{ 'View' | t }}</button>
           
-          <button mat-button (click)="showEditForm(series)">Add / Edit Intro</button><button mat-button color="primary" (click)="showEditForm(series)">
+          <button mat-button color="primary" (click)="openIntroductionEditor(series)">
+            <mat-icon>edit_note</mat-icon>{{ 'Add / Edit Intro' | t }}
+          </button>
+          <button mat-button color="primary" (click)="showEditForm(series)">
             <mat-icon>edit</mat-icon>
             {{ 'Edit' | t }}
           </button>

@@ -27,6 +27,7 @@ import { richTextMinLength, richTextRequired } from '../../../shared/forms/rich-
 import { QbankQuestion, QuestionBankSuiteStateService } from '../question-bank-suite/question-bank-suite-state.service';
 import { ConfirmDialogService } from '../../../shared/services/confirm-dialog.service';
 import { QuestionUsageInfoDialogComponent } from '../../../shared/components/question-usage-info-dialog/question-usage-info-dialog.component';
+import { TestSeriesIntroductionDialogComponent } from '../../../shared/components/test-series-introduction-dialog/test-series-introduction-dialog.component';
 import { ReopenExamDialogComponent } from '../../tests/reopen-exam-dialog/reopen-exam-dialog.component';
 
 const seriesDateFormatter = new Intl.DateTimeFormat('en-CA', {
@@ -249,6 +250,49 @@ export class MainsTestSeriesComponent implements OnInit {
   }
 
   // Form Actions
+  openIntroductionEditor(series?: MainsTestSeries): void {
+    const dialogRef = this.dialog.open(TestSeriesIntroductionDialogComponent, {
+      data: {
+        intro: series ? series.intro || '' : this.testSeriesForm.get('intro')?.value || '',
+        introHi: series ? series.introHi || '' : this.testSeriesForm.get('introHi')?.value || ''
+      },
+      width: '940px',
+      maxWidth: 'calc(100vw - 32px)',
+      maxHeight: '90vh',
+      panelClass: 'test-series-introduction-dialog',
+      ariaLabelledBy: 'test-series-introduction-title'
+    });
+
+    dialogRef.afterClosed().subscribe(result => {
+      if (!result) return;
+      if (!series) {
+        this.testSeriesForm.patchValue(result);
+        this.snackBar.open('Introduction saved in the form. Save the test series to apply it.', 'Close', { duration: 4000 });
+        return;
+      }
+
+      const id = series._id;
+      if (!id) {
+        this.snackBar.open('Unable to update introduction: test series ID is missing.', 'Close', { duration: 4000 });
+        return;
+      }
+
+      this.http.put<{ data?: MainsTestSeries }>(`${this.api}/${id}`, result).subscribe({
+        next: () => {
+          const updateIntroduction = (items: MainsTestSeries[]) =>
+            items.map(item => item._id === id ? { ...item, ...result } : item);
+          this.testSeries.update(updateIntroduction);
+          this.filteredTestSeries.update(updateIntroduction);
+          this.snackBar.open('Introduction updated successfully.', 'Close', { duration: 4000 });
+        },
+        error: error => {
+          console.error('Unable to update Mains test series introduction:', error);
+          this.snackBar.open(error.error?.message || 'Unable to update test series introduction.', 'Close', { duration: 5000 });
+        }
+      });
+    });
+  }
+
   showCreateForm() {
     this.isEditMode.set(false);
     this.editingId.set(null);

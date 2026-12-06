@@ -175,6 +175,57 @@
   grid-column: 1 / -1;
 }
 
+.intro-editor-launch {
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 14px 16px;
+  border: 1px solid #dfe9ef;
+  border-radius: 12px;
+  background: #f7fafc;
+}
+
+.intro-editor-copy {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 11px;
+}
+
+.intro-editor-copy > mat-icon {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  flex: 0 0 36px;
+  place-items: center;
+  border-radius: 10px;
+  background: #e6f0f7;
+  color: #2d6d9e;
+}
+
+.intro-editor-copy > div {
+  display: grid;
+  gap: 3px;
+}
+
+.intro-editor-copy strong {
+  color: #263d52;
+  font-size: 13px;
+}
+
+.intro-editor-copy span {
+  color: #6b7a90;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.intro-editor-launch button {
+  flex: 0 0 auto;
+  border-radius: 8px;
+}
+
 .rich-text-label {
   display: block;
   margin-bottom: 7px;

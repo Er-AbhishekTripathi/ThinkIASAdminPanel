@@ -1,10 +1,10 @@
 import { CommonModule } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
-import { Component, computed, effect, ElementRef, inject, signal, ViewChild } from '@angular/core';
+import { Component, computed, effect, HostListener, inject, signal, TemplateRef, ViewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MatIconModule } from '@angular/material/icon';
-import { MatDialog, MatDialogModule } from '@angular/material/dialog';
+import { MatDialog, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { CKEditorModule } from '@ckeditor/ckeditor5-angular';
 import ClassicEditor from '@ckeditor/ckeditor5-build-classic';
@@ -60,6 +60,7 @@ function createQuestion(kind: QbankKind, masters: QbankMasters): QbankQuestion {
     en: '',
     hi: '',
     options: [],
+    optionsHi: [],
     correct: '',
     exam: masters.exams[0] || '',
     subject: masters.subjects[0] || '',
@@ -89,7 +90,8 @@ export class QuestionBankSuitePageComponent {
   private readonly snackBar = inject(MatSnackBar);
   private readonly testService = inject(TestService);
   private readonly http = inject(HttpClient);
-  @ViewChild('questionEditor') private questionEditor?: ElementRef<HTMLElement>;
+  @ViewChild('questionEditorDialog') private questionEditorDialog!: TemplateRef<unknown>;
+  private questionDialogRef?: MatDialogRef<unknown>;
   readonly Editor = ClassicEditor;
   readonly editorConfig = {
     toolbar: [
@@ -129,14 +131,15 @@ export class QuestionBankSuitePageComponent {
   testStatusFilter = '';
   testPaperFilter = '';
   testOptionalFilter = '';
-  questionFormVisible = false;
   questionError = '';
   questionDraft = createQuestion('PRELIMS', this.store.emptyState().masters);
   selectedQuestionIds = new Set<string>();
   optionsText = '';
+  optionsHindiText = '';
   tagsText = '';
   selectedQuestionTags: string[] = [];
   questionTagSearch = '';
+  questionTagDropdownOpen = false;
   tagDraft = { category: '', subCategory: '', topic: '' };
   editingTagPath: string | null = null;
   tagFormVisible = false;
@@ -366,25 +369,39 @@ export class QuestionBankSuitePageComponent {
           en: this.toEditorHtml(question.en),
           hi: this.toEditorHtml(question.hi || ''),
           options: [...(question.options || [])],
+          optionsHi: [...(question.optionsHi || [])],
           tags: [...(question.tags || [])]
         }
       : createQuestion(this.kind(), masters);
     this.optionsText = (this.questionDraft.options || []).join('\n');
+    this.optionsHindiText = (this.questionDraft.optionsHi || []).join('\n');
     this.selectedQuestionTags = [...(this.questionDraft.tags || [])];
     this.questionTagSearch = '';
+    this.questionTagDropdownOpen = false;
     this.tagsText = '';
-    this.questionFormVisible = true;
-    window.setTimeout(() => {
-      this.questionEditor?.nativeElement.scrollIntoView({ behavior: 'auto', block: 'start' });
+    this.questionDialogRef?.close();
+    const dialogRef = this.dialog.open(this.questionEditorDialog, {
+      width: '920px',
+      maxWidth: 'calc(100vw - 32px)',
+      maxHeight: '90vh',
+      panelClass: 'qbank-question-editor-dialog',
+      ariaLabelledBy: 'question-editor-title'
+    });
+    this.questionDialogRef = dialogRef;
+    dialogRef.afterClosed().subscribe(() => {
+      if (this.questionDialogRef === dialogRef) this.questionDialogRef = undefined;
     });
   }
 
   cancelQuestion(): void {
-    this.questionFormVisible = false;
+    this.questionDialogRef?.close();
     this.questionError = '';
     this.selectedQuestionTags = [];
     this.questionTagSearch = '';
+    this.questionTagDropdownOpen = false;
     this.tagsText = '';
+    this.optionsText = '';
+    this.optionsHindiText = '';
   }
 
   saveQuestion(): void {
@@ -392,6 +409,8 @@ export class QuestionBankSuitePageComponent {
     const english = this.plainQuestionText(englishHtml).trim();
     const hindiHtml = this.questionDraft.hi?.trim() || '';
     const options = this.optionsText.split(/\r?\n/).map(option => option.trim()).filter(Boolean);
+    const optionsHi = this.optionsHindiText.split(/\r?\n/).map(option => option.trim());
+    while (optionsHi.length && !optionsHi[optionsHi.length - 1]) optionsHi.pop();
     this.questionError = '';
     if (!english) {
       this.questionError = 'Enter the English question text.';
@@ -410,6 +429,7 @@ export class QuestionBankSuitePageComponent {
       en: englishHtml,
       hi: this.plainQuestionText(hindiHtml).trim() ? hindiHtml : '',
       options,
+      optionsHi,
       tags: [...new Set([
         ...this.selectedQuestionTags,
         ...this.tagsText.split(',').map(tag => tag.trim()).filter(Boolean)
@@ -421,10 +441,18 @@ export class QuestionBankSuitePageComponent {
       if (index >= 0) state.questions[index] = saved;
       else state.questions.unshift(saved);
     });
-    this.questionFormVisible = false;
+    this.snackBar.open(
+      existingId ? 'Question updated successfully.' : 'Question created successfully.',
+      'Close',
+      { duration: 4000 }
+    );
+    this.questionDialogRef?.close();
     this.selectedQuestionTags = [];
     this.questionTagSearch = '';
+    this.questionTagDropdownOpen = false;
     this.tagsText = '';
+    this.optionsText = '';
+    this.optionsHindiText = '';
   }
 
   deleteQuestion(question: QbankQuestion): void {
@@ -1066,6 +1094,14 @@ export class QuestionBankSuitePageComponent {
         tag.kind !== this.kind() || tag.path !== name
       );
     });
+  }
+
+  @HostListener('document:click', ['$event'])
+  closeQuestionTagDropdown(event: MouseEvent): void {
+    const target = event.target;
+    if (!(target instanceof Element) || !target.closest('.question-tag-picker')) {
+      this.questionTagDropdownOpen = false;
+    }
   }
 
   toggleQuestionTag(tag: string, checked: boolean): void {

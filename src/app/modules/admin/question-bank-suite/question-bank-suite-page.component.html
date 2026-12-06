@@ -117,9 +117,11 @@
     </div>
     <p class="usage-note question-page-usage-note">Fresh and used counts are based on non-draft tests.</p>
 
-    <form #questionEditor class="editor panel" *ngIf="questionFormVisible" (ngSubmit)="saveQuestion()">
-      <h3>{{ questionDraft.id ? 'Edit question' : 'New question' }}</h3>
-      <div class="form-grid">
+    <ng-template #questionEditorDialog>
+      <form class="question-editor-form" (ngSubmit)="saveQuestion()">
+        <h2 mat-dialog-title id="question-editor-title">{{ questionDraft.id ? 'Edit question' : 'New question' }}</h2>
+        <mat-dialog-content class="question-editor-content">
+          <div class="form-grid">
         <div class="field wide"><span>Question (English) *</span><ckeditor name="questionEn" [editor]="Editor" [config]="editorConfig" [(ngModel)]="questionDraft.en"></ckeditor></div>
         <div class="field wide"><span>Question (Hindi)</span><ckeditor name="questionHi" [editor]="Editor" [config]="editorConfig" [(ngModel)]="questionDraft.hi"></ckeditor></div>
         <label class="field"><span>Exam</span><select name="exam" [(ngModel)]="questionDraft.exam"><option *ngFor="let exam of store.masters()?.exams || []" [value]="exam">{{ exam }}</option></select></label>
@@ -130,32 +132,52 @@
         <label class="field"><span>Topic</span><input name="topic" [(ngModel)]="questionDraft.topic"></label>
         <label class="field"><span>Marks</span><input name="marks" type="number" min="0" [(ngModel)]="questionDraft.marks"></label>
         <div class="field wide question-tag-field">
-          <span>Category / Sub Category / Topic tags ({{ selectedQuestionTags.length }} selected)</span>
-          <input name="questionTagSearch" [(ngModel)]="questionTagSearch" placeholder="Search category, subcategory or topic">
-          <div class="question-tag-options" style="max-height: 240px; overflow-y: auto;">
-            <div class="tag-row" *ngFor="let tag of questionTagOptions()">
-              <label>
-                <input type="checkbox" [checked]="selectedQuestionTags.includes(tag.name)"
+          <div class="question-tag-header">
+            <span class="question-tag-title">Category / Sub Category / Topic tags</span>
+            <span class="question-tag-count">{{ selectedQuestionTags.length }} selected</span>
+          </div>
+          <div class="question-tag-picker">
+            <div class="question-tag-control" (click)="questionTagDropdownOpen = true"
+                 (keydown.escape)="questionTagDropdownOpen = false">
+              <span class="question-tag-chip" *ngFor="let selectedTag of selectedQuestionTags">
+                #{{ selectedTag }}
+                <button type="button" [attr.aria-label]="'Remove #' + selectedTag"
+                        (click)="$event.stopPropagation(); toggleQuestionTag(selectedTag, false)">&times;</button>
+              </span>
+              <input class="question-tag-search" name="questionTagSearch" [(ngModel)]="questionTagSearch"
+                     (focus)="questionTagDropdownOpen = true"
+                     placeholder="Select or search category, subcategory or topic">
+            </div>
+            <div class="question-tag-options" *ngIf="questionTagDropdownOpen">
+              <label class="tag-row" *ngFor="let tag of questionTagOptions()"
+                     [class.selected]="selectedQuestionTags.includes(tag.name)">
+                <input class="tag-checkbox" type="checkbox" [checked]="selectedQuestionTags.includes(tag.name)"
                        (change)="toggleQuestionTag(tag.name, $any($event.target).checked)">
-                #{{ tag.name }}
+                <span class="tag-name">#{{ tag.name }}</span>
               </label>
+              <p class="empty-state" *ngIf="!tagsForKind().length">
+                No tags available. Create category, subcategory and topic tags in Question Bank Suite > Setup > Tag Management.
+              </p>
+              <p class="empty-state" *ngIf="tagsForKind().length && !questionTagOptions().length">No matching tags.</p>
             </div>
           </div>
-          <p class="empty-state" *ngIf="!tagsForKind().length">
-            No tags available. Create category, subcategory and topic tags in Question Bank Suite > Setup > Tag Management.
-          </p>
-          <p class="empty-state" *ngIf="tagsForKind().length && !questionTagOptions().length">No matching tags.</p>
-          <label class="field"><span>Additional tags (comma separated)</span><input name="tags" [(ngModel)]="tagsText" placeholder="e.g. polity, constitution"></label>
+          <label class="field additional-tags-field">
+            <span>Additional tags (comma separated)</span>
+            <input name="tags" [(ngModel)]="tagsText" placeholder="e.g. polity, constitution">
+          </label>
         </div>
-        <label class="field wide" *ngIf="kind() === 'PRELIMS'"><span>Options (one per line) *</span><textarea rows="4" name="options" [(ngModel)]="optionsText"></textarea></label>
+        <label class="field wide" *ngIf="kind() === 'PRELIMS'"><span>Options (English) * — one option per line</span><textarea rows="4" name="options" [(ngModel)]="optionsText" placeholder="Enter English options in A–D order"></textarea></label>
+        <label class="field wide" *ngIf="kind() === 'PRELIMS'"><span>Options (Hindi) — one option per line</span><textarea rows="4" name="optionsHindi" [(ngModel)]="optionsHindiText" placeholder="हिंदी विकल्प इसी A–D क्रम में लिखें"></textarea></label>
         <label class="field" *ngIf="kind() === 'PRELIMS'"><span>Correct option *</span><select name="correct" [(ngModel)]="questionDraft.correct"><option value="">Select</option><option>A</option><option>B</option><option>C</option><option>D</option></select></label>
-      </div>
-      <p class="notice error" role="alert" *ngIf="questionError">{{ questionError }}</p>
-      <div class="action-row">
-        <button type="submit" class="button primary">Save question</button>
-        <button type="button" class="button" (click)="cancelQuestion()">Cancel</button>
-      </div>
-    </form>
+          </div>
+          <p class="notice error" role="alert" *ngIf="questionError">{{ questionError }}</p>
+        </mat-dialog-content>
+        <mat-dialog-actions align="end">
+          <button type="submit" class="button primary">Save question</button>
+          <button type="button" class="button" (click)="cancelQuestion()">Cancel</button>
+        </mat-dialog-actions>
+      </form>
+    </ng-template>
 
     <section class="panel">
       <div class="toolbar question-toolbar">

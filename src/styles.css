@@ -70,6 +70,11 @@ body :where(.modal-content, .editor, .dialog-container, .dialog-panel, .status-m
   overflow-wrap: anywhere;
 }
 
+.qbank-question-editor-dialog .mat-mdc-dialog-surface {
+  overflow: hidden;
+  border-radius: 16px;
+}
+
 @media (max-width: 600px) {
   body :where(.modal, .overlay, .dialog-overlay, .status-modal-backdrop) { padding: 10px; }
   body :where(.modal-content, .editor, .dialog-container, .dialog-panel, .status-modal, .modal-dialog) {

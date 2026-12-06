@@ -249,7 +249,13 @@ export class AppComponent implements OnInit, OnDestroy {
     );
   }
 
-  openQuestionBankSuite(menuName: string, siblings: MenuItem[]): void {
+  openQuestionBankSuite(menuName: string, siblings: MenuItem[], event: MouseEvent): void {
+    const clickedExpandIcon = event.target instanceof Element && !!event.target.closest('.expand-icon');
+    if (clickedExpandIcon && this.isMenuExpanded(menuName)) {
+      this.toggleMenu(menuName, this.getSiblingMenuNames(siblings, menuName));
+      return;
+    }
+
     this.expandedMenus.update(expandedMenus => [
       ...expandedMenus.filter(name => !this.getSiblingMenuNames(siblings, menuName).includes(name)),
       menuName
