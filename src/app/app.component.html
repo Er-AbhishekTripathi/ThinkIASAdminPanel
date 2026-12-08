@@ -19,9 +19,17 @@
           </button>
           <div class="admin-notification-dropdown" *ngIf="showNotifications()">
             <div class="admin-notification-header">
-              <strong>Notifications</strong>
-              <span *ngIf="notificationService.unread()">{{notificationService.unread()}} new</span>
+              <strong>{{ 'Notifications' | t }}</strong>
+              <div class="admin-notification-actions">
+                <span *ngIf="notificationService.unread()">{{notificationService.unread()}} new</span>
+                <button type="button" class="admin-mark-all-read" *ngIf="notificationService.unread()"
+                  [disabled]="markingNotificationsRead()" (click)="markAllNotificationsRead()">
+                  <mat-icon>done_all</mat-icon>
+                  {{ (markingNotificationsRead() ? 'Marking...' : 'Mark all as read') | t }}
+                </button>
+              </div>
             </div>
+            <p class="admin-notification-feedback" *ngIf="notificationActionMessage()" role="status">{{ notificationActionMessage() | t }}</p>
             <div class="admin-notification-list">
               <button type="button" *ngFor="let item of notificationService.notifications()"
                 [class.unread-notification]="!item.isRead" (click)="openNotification(item)">

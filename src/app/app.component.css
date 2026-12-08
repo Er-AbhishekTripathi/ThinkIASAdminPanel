@@ -121,14 +121,50 @@
 
 .admin-notification-header {
   display: flex;
+  align-items: center;
   justify-content: space-between;
+  gap: 12px;
   padding: 16px;
   border-bottom: 1px solid #e6efec;
+}
+
+.admin-notification-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 5px;
 }
 
 .admin-notification-header span,
 .admin-notification-list time {
   color: #64748b;
+  font-size: 11px;
+}
+
+.admin-mark-all-read {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 0;
+  border: 0;
+  color: #176b60;
+  background: transparent;
+  cursor: pointer;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.admin-mark-all-read:hover { color: #0e5148; text-decoration: underline; }
+.admin-mark-all-read:disabled { cursor: wait; opacity: .6; }
+.admin-mark-all-read mat-icon { width: 15px; height: 15px; font-size: 15px; }
+
+.admin-notification-feedback {
+  margin: 0;
+  padding: 8px 14px;
+  color: #176b60;
+  background: #f3faf6;
   font-size: 11px;
 }
 

@@ -8,6 +8,7 @@ import { environment } from '../../../../environment/environment';
 interface Session {
   _id: string;
   status: string;
+  captureMode?: 'camera' | 'screen' | 'camera_screen';
   online: boolean;
   lastHeartbeatAt: string;
   consentedAt?: string;
@@ -98,7 +99,7 @@ interface Session {
       <video *ngIf="viewerMode()==='live'" #liveVideo autoplay playsinline controls></video>
       <video *ngIf="viewerMode()==='recording' && item.recordingUrl" #recordingVideo [src]="item.recordingUrl" playsinline controls preload="metadata" (error)="recordingPlaybackFailed()"></video>
       <button *ngIf="viewerMode()==='recording'" class="recording play-recording" type="button" (click)="playRecording()">▶ Play recording</button>
-      <p>{{ (item.online ? 'Live screen, camera and audio from the student exam.' : 'Test finished. Screen sharing and recording have stopped.') | t }}</p>
+      <p>{{ (item.online ? (item.captureMode === 'screen' ? 'Live screen share only. The student declined webcam.' : item.captureMode === 'camera_screen' ? 'Live screen, camera and audio from the student exam.' : 'Live camera and audio from the student exam.') : 'Test finished. Screen sharing and recording have stopped.') | t }}</p>
     </section>
   </div>
 </main>

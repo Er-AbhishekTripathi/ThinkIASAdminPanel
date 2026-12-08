@@ -1,5 +1,6 @@
 import { Injectable, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
+import { catchError, forkJoin, of, tap, throwError } from 'rxjs';
 import { environment } from '../../../environment/environment';
 
 export interface AdminNotification {
@@ -51,5 +52,22 @@ export class NotificationService {
         error: error => console.error('Unable to mark notification as read:', error)
       });
     }
+  }
+
+  markAllRead() {
+    return this.http.patch(`${environment.apiUrl}/notifications/read-all`, {}).pipe(
+      catchError(error => {
+        if (error.status !== 404) return throwError(() => error);
+        const unread = this.notifications().filter(item => !item.isRead);
+        if (!unread.length) return of(null);
+        return forkJoin(unread.map(item =>
+          this.http.patch(`${environment.apiUrl}/notifications/${item._id}/read`, {})
+        ));
+      }),
+      tap(() => {
+        this.notifications.update(items => items.map(item => ({ ...item, isRead: true })));
+        this.unread.set(0);
+      })
+    );
   }
 }

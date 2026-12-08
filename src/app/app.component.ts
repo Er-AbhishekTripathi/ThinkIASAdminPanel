@@ -64,6 +64,8 @@ export class AppComponent implements OnInit, OnDestroy {
   sidenavOpen = signal(true);
   showProfileDropdown = signal(false);
   showNotifications = signal(false);
+  markingNotificationsRead = signal(false);
+  notificationActionMessage = signal('');
   private expandedMenus = signal<string[]>(['Website Page Manage']);
   
   private breakpointSubscription!: Subscription;
@@ -126,6 +128,21 @@ export class AppComponent implements OnInit, OnDestroy {
   }
 
   toggleNotifications() { this.showNotifications.update(value => !value); }
+
+  markAllNotificationsRead() {
+    if (!this.notificationService.unread() || this.markingNotificationsRead()) return;
+    this.markingNotificationsRead.set(true);
+    this.notificationActionMessage.set('');
+    this.notificationService.markAllRead().subscribe({
+      next: () => this.notificationActionMessage.set('All notifications marked as read.'),
+      error: error => {
+        console.error('Could not mark all notifications as read:', error);
+        this.notificationActionMessage.set('Could not mark notifications as read. Please try again.');
+        this.markingNotificationsRead.set(false);
+      },
+      complete: () => this.markingNotificationsRead.set(false)
+    });
+  }
 
   openNotification(item: AdminNotification) {
     this.notificationService.markRead(item);
