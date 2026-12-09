@@ -266,7 +266,7 @@
       <div class="toolbar test-toolbar">
         <input class="search" name="testSearch" [(ngModel)]="testSearch" placeholder="Search tests">
         <select name="testExamFilter" [(ngModel)]="testExamFilter"><option value="">All exams</option><option *ngFor="let exam of store.masters()?.exams || []" [value]="exam">{{ exam }}</option></select>
-        <select name="testStatusFilter" [(ngModel)]="testStatusFilter"><option value="">All statuses</option><option value="draft">Draft</option><option value="live">Live</option><option value="completed">Completed</option></select>
+        <select name="testStatusFilter" [(ngModel)]="testStatusFilter"><option value="">Active tests</option><option value="draft">Draft</option><option value="live">Live</option><option value="completed">Completed</option></select>
         <select name="testPaperFilter" [(ngModel)]="testPaperFilter"><option value="">All papers</option><option *ngFor="let paper of store.masters()?.papers || []" [value]="paper.name">{{ paper.name }}</option></select>
         <select name="testOptionalFilter" [(ngModel)]="testOptionalFilter"><option value="">All optionals</option><option *ngFor="let optional of store.masters()?.optionals || []" [value]="optional.name">{{ optional.name }}</option></select>
         <span class="muted">{{ testsForKind().length }} tests</span>
@@ -334,7 +334,7 @@
           </footer>
         </article>
       </div>
-      <ng-template #noTests><div class="empty-state">No tests yet. Create a test and select questions from this bank.</div></ng-template>
+      <ng-template #noTests><div class="empty-state">No tests match the current filters. Create a test or adjust your filters.</div></ng-template>
     </section>
   </section>
 
@@ -368,9 +368,21 @@
           <label class="field"><span>Status</span><select name="testStatus" [(ngModel)]="testDraft.status"><option value="draft">Draft</option><option value="live">Live</option><option value="completed">Completed</option></select></label>
         </div>
         <section class="question-picker">
-          <h3>Select questions <span class="muted">({{ testDraft.questionIds.length }} selected)</span></h3>
+          <div class="question-picker-header">
+            <div class="question-picker-title">
+              <span class="picker-icon">✓</span>
+              <div>
+                <h3>Select questions</h3>
+                <p>Choose the questions you want to include in this test</p>
+              </div>
+            </div>
+            <span class="selected-count">{{ testDraft.questionIds.length }} selected</span>
+          </div>
           <div class="picker-list" *ngIf="testPickerQuestions().length; else noPickerQuestions">
-            <label class="picker-row" *ngFor="let question of testPickerQuestions()">
+            <label
+              class="picker-row"
+              *ngFor="let question of testPickerQuestions()"
+              [class.selected]="testDraft.questionIds.includes(question.id)">
               <div class="question-meta">
                 <span class="badge muted" *ngIf="question.deleted">Deleted question</span>
                 <span class="badge">{{ question.exam || 'No exam' }}</span>

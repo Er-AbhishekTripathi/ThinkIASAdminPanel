@@ -1,6 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { Component, computed, effect, HostListener, inject, signal, TemplateRef, ViewChild } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MatIconModule } from '@angular/material/icon';
@@ -12,6 +13,7 @@ import { TestService } from '../../../shared/services/test.service';
 import { ReopenExamDialogComponent } from '../../tests/reopen-exam-dialog/reopen-exam-dialog.component';
 import { QuestionUsageInfoDialogComponent } from '../../../shared/components/question-usage-info-dialog/question-usage-info-dialog.component';
 import { environment } from '../../../../environment/environment';
+import { interval } from 'rxjs';
 import {
   QbankKind,
   QbankMasters,
@@ -161,6 +163,8 @@ export class QuestionBankSuitePageComponent {
   backupError = '';
 
   constructor() {
+    interval(30_000).pipe(takeUntilDestroyed()).subscribe(() => this.completeExpiredTests());
+
     this.route.data.subscribe(data => {
       this.page.set(typeof data['page'] === 'string' ? data['page'] : 'dashboard');
       const kind = data['kind'] === 'MAINS' ? 'MAINS' : 'PRELIMS';
@@ -186,6 +190,7 @@ export class QuestionBankSuitePageComponent {
 
     effect(() => {
       const state = this.store.state();
+      if (state) this.completeExpiredTests();
       const page = this.page();
       const kind = this.kind();
       const id = this.testId();
@@ -267,12 +272,26 @@ export class QuestionBankSuitePageComponent {
     const query = this.testSearch.trim().toLowerCase();
     return this.store.tests().filter(test =>
       test.kind === this.kind() &&
+      (this.testStatusFilter ? test.status === this.testStatusFilter : test.status !== 'completed') &&
       (!query || `${test.title} ${test.exam} ${test.subject} ${test.paper || ''}`.toLowerCase().includes(query)) &&
       (!this.testExamFilter || test.exam === this.testExamFilter) &&
-      (!this.testStatusFilter || test.status === this.testStatusFilter) &&
       (!this.testPaperFilter || test.paper === this.testPaperFilter) &&
       (!this.testOptionalFilter || test.optionalSubject === this.testOptionalFilter)
     );
+  }
+
+  private completeExpiredTests(): void {
+    const now = Date.now();
+    const expiredIds = new Set(this.store.tests()
+      .filter(test => test.status === 'live' && test.end && Date.parse(test.end) <= now)
+      .map(test => test.id));
+    if (!expiredIds.size) return;
+
+    this.store.update(state => {
+      state.tests.forEach(test => {
+        if (expiredIds.has(test.id) && test.status === 'live') test.status = 'completed';
+      });
+    });
   }
 
   countQuestions(kind: QbankKind): number {
