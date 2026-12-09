@@ -181,6 +181,22 @@ h2, h3, p {
   padding: 0 24px 18px !important;
 }
 
+.question-uid-field code,
+.question-uid-line code {
+  overflow-wrap: anywhere;
+  color: #344f6d;
+  font-family: 'Courier New', monospace;
+  font-size: 12px;
+  user-select: text;
+}
+
+.question-uid-field {
+  padding: 9px 11px;
+  border: 1px solid #e2eaf0;
+  border-radius: 8px;
+  background: #f7fafc;
+}
+
 .question-editor-form .form-grid {
   padding-top: 10px;
 }
@@ -454,6 +470,20 @@ td select {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
+}
+
+.question-uid-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 7px;
+  margin: 8px 0;
+  color: #66758a;
+  font-size: 11px;
+}
+
+.question-uid-line span {
+  font-weight: 750;
 }
 
 .badge {

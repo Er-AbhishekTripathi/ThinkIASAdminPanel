@@ -332,3 +332,10 @@ body button:not([mat-icon-button]):not(.toggle-password):not(.password-toggle):h
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+body.admin-recording-viewer-open .app-sidenav {
+  display: none !important;
+}
+
+body.admin-recording-viewer-open .main-container > .mat-drawer-content {
+  margin-left: 0 !important;
+}

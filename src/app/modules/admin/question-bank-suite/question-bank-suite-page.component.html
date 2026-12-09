@@ -122,6 +122,10 @@
         <h2 mat-dialog-title id="question-editor-title">{{ questionDraft.id ? 'Edit question' : 'New question' }}</h2>
         <mat-dialog-content class="question-editor-content">
           <div class="form-grid">
+        <div class="field wide question-uid-field" *ngIf="questionDraft.id">
+          <span>Question UID</span>
+          <code>{{ questionDraft.id }}</code>
+        </div>
         <div class="field wide"><span>Question (English) *</span><ckeditor name="questionEn" [editor]="Editor" [config]="editorConfig" [(ngModel)]="questionDraft.en"></ckeditor></div>
         <div class="field wide"><span>Question (Hindi)</span><ckeditor name="questionHi" [editor]="Editor" [config]="editorConfig" [(ngModel)]="questionDraft.hi"></ckeditor></div>
         <label class="field"><span>Exam</span><select name="exam" [(ngModel)]="questionDraft.exam"><option *ngFor="let exam of store.masters()?.exams || []" [value]="exam">{{ exam }}</option></select></label>
@@ -236,6 +240,7 @@
                 </span>
               </ng-container>
             </div>
+            <div class="question-uid-line"><span>UID</span><code>{{ question.id }}</code></div>
             <div class="question-line"><span class="question-serial">{{ i + 1 }}.</span><div class="question-en" [innerHTML]="question.en"></div></div>
             <div class="question-hi" *ngIf="question.hi" [innerHTML]="question.hi"></div>
             <div class="options" *ngIf="kind() === 'PRELIMS' && question.options?.length">
