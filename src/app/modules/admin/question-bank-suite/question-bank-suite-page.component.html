@@ -97,6 +97,7 @@
           <a class="button primary" routerLink="/question-bank-suite/mains/questions">Question bank</a>
           <a class="button" routerLink="/question-bank-suite/mains/tests">Tests</a>
           <a class="button" routerLink="/question-bank-suite/mains/import">Word import</a>
+          <a class="button" routerLink="/question-bank-suite/mains/essay">Essay section</a>
         </div>
       </section>
     </div>
@@ -132,7 +133,7 @@
         <label class="field"><span>Subject</span><select name="subject" [(ngModel)]="questionDraft.subject"><option *ngFor="let subject of store.masters()?.subjects || []" [value]="subject">{{ subject }}</option></select></label>
         <label class="field"><span>Source</span><select name="source" [(ngModel)]="questionDraft.source"><option>Own</option><option>PYQ</option><option>Mock</option></select></label>
         <label class="field"><span>Difficulty</span><select name="difficulty" [(ngModel)]="questionDraft.difficulty"><option>Easy</option><option>Medium</option><option>Hard</option></select></label>
-        <label class="field" *ngIf="kind() === 'MAINS'"><span>Paper</span><select name="paper" [(ngModel)]="questionDraft.paper"><option *ngFor="let paper of store.masters()?.papers || []" [value]="paper.name">{{ paper.name }}</option></select></label>
+        <label class="field" *ngIf="kind() === 'MAINS'"><span>Paper</span><select name="paper" [(ngModel)]="questionDraft.paper" [disabled]="isEssaySection()"><option *ngFor="let paper of store.masters()?.papers || []" [value]="paper.name">{{ paper.name }}</option></select></label>
         <label class="field"><span>Topic</span><input name="topic" [(ngModel)]="questionDraft.topic"></label>
         <label class="field"><span>Marks</span><input name="marks" type="number" min="0" [(ngModel)]="questionDraft.marks"></label>
         <div class="field wide question-tag-field">
@@ -267,7 +268,7 @@
         <input class="search" name="testSearch" [(ngModel)]="testSearch" placeholder="Search tests">
         <select name="testExamFilter" [(ngModel)]="testExamFilter"><option value="">All exams</option><option *ngFor="let exam of store.masters()?.exams || []" [value]="exam">{{ exam }}</option></select>
         <select name="testStatusFilter" [(ngModel)]="testStatusFilter"><option value="">Active tests</option><option value="draft">Draft</option><option value="live">Live</option><option value="completed">Completed</option></select>
-        <select name="testPaperFilter" [(ngModel)]="testPaperFilter"><option value="">All papers</option><option *ngFor="let paper of store.masters()?.papers || []" [value]="paper.name">{{ paper.name }}</option></select>
+        <select name="testPaperFilter" [(ngModel)]="testPaperFilter" [disabled]="isEssaySection()"><option value="">All papers</option><option *ngFor="let paper of store.masters()?.papers || []" [value]="paper.name">{{ paper.name }}</option></select>
         <select name="testOptionalFilter" [(ngModel)]="testOptionalFilter"><option value="">All optionals</option><option *ngFor="let optional of store.masters()?.optionals || []" [value]="optional.name">{{ optional.name }}</option></select>
         <span class="muted">{{ testsForKind().length }} tests</span>
       </div>
@@ -357,7 +358,7 @@
           <label class="field wide"><span>Test title *</span><input name="testTitle" [(ngModel)]="testDraft.title" required></label>
           <label class="field"><span>Exam</span><select name="testExam" [(ngModel)]="testDraft.exam"><option *ngFor="let exam of store.masters()?.exams || []" [value]="exam">{{ exam }}</option></select></label>
           <label class="field"><span>Subject</span><select name="testSubject" [(ngModel)]="testDraft.subject"><option *ngFor="let subject of store.masters()?.subjects || []" [value]="subject">{{ subject }}</option></select></label>
-          <label class="field" *ngIf="kind() === 'MAINS'"><span>Paper</span><select name="testPaper" [(ngModel)]="testDraft.paper"><option *ngFor="let paper of store.masters()?.papers || []" [value]="paper.name">{{ paper.name }}</option></select></label>
+          <label class="field" *ngIf="kind() === 'MAINS'"><span>Paper</span><select name="testPaper" [(ngModel)]="testDraft.paper" [disabled]="isEssaySection()"><option *ngFor="let paper of store.masters()?.papers || []" [value]="paper.name">{{ paper.name }}</option></select></label>
           <label class="field"><span>Duration (minutes)</span><input name="duration" type="number" min="1" [(ngModel)]="testDraft.duration"></label>
           <label class="field"><span>Start date / time</span><input name="start" type="datetime-local" [(ngModel)]="testDraft.start"></label>
           <label class="field"><span>End date / time</span><input name="end" type="datetime-local" [(ngModel)]="testDraft.end"></label>

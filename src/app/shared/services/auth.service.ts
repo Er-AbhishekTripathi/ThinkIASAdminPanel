@@ -269,7 +269,17 @@ export class AuthService {
               { name: 'Question Bank', path: '/question-bank-suite/mains/questions', icon: 'quiz' },
               { name: 'Manage Tests', path: '/question-bank-suite/mains/tests', icon: 'assignment' },
               { name: 'Manage Test Series', path: '/question-bank-suite/mains/test-series', icon: 'library_books' },
-              { name: 'Word Import', path: '/question-bank-suite/mains/import', icon: 'upload_file' }
+              { name: 'Word Import', path: '/question-bank-suite/mains/import', icon: 'upload_file' },
+              {
+                name: 'Essay',
+                path: '',
+                icon: 'edit_note',
+                children: [
+                  { name: 'Question Bank', path: '/question-bank-suite/mains/essay', icon: 'quiz' },
+                  { name: 'Manage Tests', path: '/question-bank-suite/mains/essay/tests', icon: 'assignment' },
+                  { name: 'Word Import', path: '/question-bank-suite/mains/essay/import', icon: 'upload_file' }
+                ]
+              }
             ]
           },
           {
@@ -284,6 +294,26 @@ export class AuthService {
           }
         ]
       });
+    }
+
+    const suiteItem = visibleAdminMenu.find(item =>
+      item.path === '/question-bank-suite' || item.path === 'question-bank-suite'
+    );
+    const mainsGroup = suiteItem?.children?.find(item => item.name?.trim().toLowerCase() === 'mains');
+    if (mainsGroup && !mainsGroup.children?.some(item => item.name?.trim().toLowerCase() === 'essay')) {
+      mainsGroup.children = [
+        ...(mainsGroup.children || []),
+        {
+          name: 'Essay',
+          path: '',
+          icon: 'edit_note',
+          children: [
+            { name: 'Question Bank', path: '/question-bank-suite/mains/essay', icon: 'quiz' },
+            { name: 'Manage Tests', path: '/question-bank-suite/mains/essay/tests', icon: 'assignment' },
+            { name: 'Word Import', path: '/question-bank-suite/mains/essay/import', icon: 'upload_file' }
+          ]
+        }
+      ];
     }
 
     const suiteIndex = visibleAdminMenu.findIndex(item =>

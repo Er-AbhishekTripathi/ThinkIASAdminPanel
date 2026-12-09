@@ -60,6 +60,7 @@
           <ng-template #renderMenu let-items>
             <ng-container *ngFor="let item of items">
             <a *ngIf="!item.children?.length" mat-list-item [routerLink]="item.path"
+              [queryParams]="item.queryParams"
               routerLinkActive="active-link" class="nav-item" (click)="closeSidenavOnMobile()">
               <mat-icon matListIcon class="nav-icon">{{ getMenuIcon(item) }}</mat-icon>
               <span class="nav-text">{{ item.name | t }}</span>
