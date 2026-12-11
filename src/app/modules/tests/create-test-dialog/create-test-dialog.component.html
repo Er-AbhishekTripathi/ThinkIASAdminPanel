@@ -21,6 +21,16 @@
             </mat-error>
           </mat-form-field>
 
+          <mat-form-field appearance="outline" class="full-width" *ngIf="isMainsSeries">
+            <mat-label>Subject</mat-label>
+            <mat-select formControlName="subject">
+              <mat-option value="">Select subject</mat-option>
+              <mat-option *ngFor="let subject of subjectOptions()" [value]="subject">{{ subject }}</mat-option>
+            </mat-select>
+            <mat-icon matSuffix>menu_book</mat-icon>
+            <mat-hint>GS subjects only. Create Essay tests from Mains → Essay</mat-hint>
+          </mat-form-field>
+
           <div class="description-field full-width">
             <label class="description-editor-label">Description</label>
             <ckeditor

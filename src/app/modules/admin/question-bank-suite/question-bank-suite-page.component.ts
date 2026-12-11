@@ -23,6 +23,7 @@ import {
   QbankTest,
   QuestionBankSuiteStateService
 } from './question-bank-suite-state.service';
+import { isEssayName, withoutEssayNames } from './essay-types';
 
 type MasterTab = 'exams' | 'subjects' | 'papers' | 'optionals' | 'directives';
 
@@ -56,7 +57,7 @@ interface TestSeriesContext {
 }
 
 function isEssayPaper(value?: string): boolean {
-  return String(value || '').trim().toLowerCase() === 'essay';
+  return isEssayName(value);
 }
 
 function createQuestion(kind: QbankKind, masters: QbankMasters): QbankQuestion {
@@ -112,6 +113,7 @@ export class QuestionBankSuitePageComponent {
   readonly page = signal('dashboard');
   readonly kind = signal<QbankKind>('PRELIMS');
   readonly paperScope = signal('');
+  readonly essayType = signal('');
   readonly testId = signal('');
   readonly masterTab = signal<MasterTab>('exams');
   readonly testSeriesContext = signal<TestSeriesContext | null>(null);
@@ -262,7 +264,7 @@ export class QuestionBankSuitePageComponent {
     return this.store.questions().filter(question =>
       !question.deleted &&
       question.kind === this.kind() &&
-      this.matchesPaperScope(question.paper) &&
+      this.matchesQuestionScope(question) &&
       (!query || `${this.plainQuestionText(question.en)} ${this.plainQuestionText(question.hi || '')} ${question.exam || ''} ${question.subject || ''} ${(question.tags || []).join(' ')}`
         .toLowerCase().includes(query))
     ).sort((left, right) => Number(this.hasHighlightedTag(right)) - Number(this.hasHighlightedTag(left)));
@@ -283,7 +285,7 @@ export class QuestionBankSuitePageComponent {
       (this.testStatusFilter ? test.status === this.testStatusFilter : test.status !== 'completed') &&
       (!query || `${test.title} ${test.exam} ${test.subject} ${test.paper || ''}`.toLowerCase().includes(query)) &&
       (!this.testExamFilter || test.exam === this.testExamFilter) &&
-      this.matchesPaperScope(test.paper) &&
+      this.matchesTestScope(test) &&
       (!this.testPaperFilter || test.paper === this.testPaperFilter) &&
       (!this.testOptionalFilter || test.optionalSubject === this.testOptionalFilter)
     );
@@ -454,7 +456,8 @@ export class QuestionBankSuitePageComponent {
       ...this.questionDraft,
       id: existingId || this.newId(),
       kind: this.kind(),
-      paper: this.paperScope() || this.questionDraft.paper,
+      paper: this.isEssaySection() ? 'Essay' : this.questionDraft.paper,
+      subject: this.isEssaySection() ? 'Essay' : this.questionDraft.subject,
       en: englishHtml,
       hi: this.plainQuestionText(hindiHtml).trim() ? hindiHtml : '',
       options,
@@ -470,6 +473,11 @@ export class QuestionBankSuitePageComponent {
       if (index >= 0) state.questions[index] = saved;
       else state.questions.unshift(saved);
     });
+    if (this.page() === 'test-editor' && this.testDraft && !this.isTestFrozen()) {
+      const selected = new Set(this.testDraft.questionIds);
+      selected.add(saved.id);
+      this.testDraft = { ...this.testDraft, questionIds: [...selected] };
+    }
     this.snackBar.open(
       existingId ? 'Question updated successfully.' : 'Question created successfully.',
       'Close',
@@ -593,10 +601,12 @@ export class QuestionBankSuitePageComponent {
         kind,
         title: seriesContext?.title || '',
         exam: seriesContext?.exam || masters.exams[0] || '',
-        subject: masters.subjects[0] || '',
         optionalSubject: '',
         optionalPaper: '',
-        paper: this.paperScope() || (kind === 'MAINS' ? masters.papers[0]?.name || '' : ''),
+        paper: this.isEssaySection() ? 'Essay' : (kind === 'MAINS' ? (this.gsPapers()[0]?.name || '') : ''),
+        subject: this.isEssaySection() ? 'Essay' : (this.gsSubjects()[0] || ''),
+        questionPaperPDF: '',
+        questionPaperPDFHi: '',
         start: seriesContext?.start || '',
         end: seriesContext?.start ? this.addMinutesToLocalDateTime(seriesContext.start, duration) : '',
         duration,
@@ -626,7 +636,9 @@ export class QuestionBankSuitePageComponent {
       id,
       kind: this.kind(),
       title: draft.title.trim(),
-      paper: this.paperScope() || draft.paper,
+      paper: this.isEssaySection() ? 'Essay' : (this.paperScope() || draft.paper),
+      subject: this.isEssaySection() ? 'Essay' : draft.subject,
+      ...(this.isEssaySection() ? { optionalSubject: '', optionalPaper: '' } : {}),
       ...(seriesContext ? { seriesId: seriesContext.seriesId, seriesSlotId: seriesContext.slotId } : {})
     };
     this.store.update(state => {
@@ -1460,12 +1472,18 @@ export class QuestionBankSuitePageComponent {
     return this.store.questions().filter(question => question.kind === this.kind() && !question.deleted);
   }
 
+  questionBankLink(): string[] {
+    return this.isEssaySection()
+      ? ['/question-bank-suite', 'mains', 'essay']
+      : ['/question-bank-suite', this.kind().toLowerCase(), 'questions'];
+  }
+
   testPickerQuestions(): QbankQuestion[] {
     const selected = new Set(this.testDraft?.questionIds || []);
     const seriesContext = this.testSeriesContext();
     return this.store.questions().filter(question =>
       question.kind === this.kind() &&
-      this.matchesPaperScope(question.paper) &&
+      this.matchesPickerScope(question) &&
       (selected.has(question.id) ||
         (!question.deleted && (!seriesContext || question.exam === this.testDraft?.exam)))
     );
@@ -1490,6 +1508,14 @@ export class QuestionBankSuitePageComponent {
     return isEssayPaper(this.paperScope());
   }
 
+  gsSubjects(): string[] {
+    return withoutEssayNames(this.store.masters()?.subjects || []);
+  }
+
+  gsPapers(): Array<{ name: string; type?: string }> {
+    return (this.store.masters()?.papers || []).filter(paper => !isEssayPaper(paper.name) && paper.type !== 'ESSAY');
+  }
+
   private applyPaperScope(): void {
     const fromQuery = this.route.snapshot.queryParamMap.get('paper')?.trim() || '';
     const fromData = typeof this.route.snapshot.data['paper'] === 'string'
@@ -1498,6 +1524,7 @@ export class QuestionBankSuitePageComponent {
     const paper = fromQuery || fromData;
     this.paperScope.set(paper);
     if (paper) this.testPaperFilter = paper;
+    this.essayType.set(this.route.snapshot.queryParamMap.get('essayType')?.trim() || '');
   }
 
   private suiteBase(): string[] {
@@ -1506,15 +1533,41 @@ export class QuestionBankSuitePageComponent {
       : ['/question-bank-suite', this.kind().toLowerCase()];
   }
 
-  private matchesPaperScope(paper?: string): boolean {
-    if (this.isEssaySection()) return isEssayPaper(paper);
-    if (this.kind() === 'MAINS') return !isEssayPaper(paper);
+  private isEssayContent(paper?: string, subject?: string): boolean {
+    if (isEssayPaper(paper) || isEssayName(subject)) return true;
+    return (this.store.masters()?.papers || []).some(item =>
+      item.type === 'ESSAY' && item.name === paper
+    );
+  }
+
+  private matchesPickerScope(question: QbankQuestion): boolean {
+    if (this.isEssaySection()) {
+      return !question.optSubject;
+    }
+    return this.matchesQuestionScope(question);
+  }
+
+  private matchesQuestionScope(question: QbankQuestion): boolean {
+    const isEssay = this.isEssayContent(question.paper, question.subject);
+    if (this.isEssaySection()) return isEssay;
+    if (this.kind() === 'MAINS') return !isEssay;
     return true;
   }
 
-  private withScopedPaper<T extends { paper?: string }>(item: T): T {
-    if (!this.paperScope()) return item;
-    return { ...item, paper: this.paperScope() };
+  private matchesTestScope(test: QbankTest): boolean {
+    const isEssay = this.isEssayContent(test.paper, test.subject);
+    if (this.isEssaySection()) return isEssay;
+    if (this.kind() === 'MAINS') return !isEssay;
+    return true;
+  }
+
+  private withScopedPaper<T extends { paper?: string; subject?: string }>(item: T): T {
+    if (!this.isEssaySection()) return item;
+    return {
+      ...item,
+      paper: 'Essay',
+      subject: 'Essay'
+    };
   }
 
   private addMinutesToLocalDateTime(value: string, minutes: number): string {
