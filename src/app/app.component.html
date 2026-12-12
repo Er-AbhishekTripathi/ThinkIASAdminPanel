@@ -59,13 +59,14 @@
         <mat-nav-list>
           <ng-template #renderMenu let-items>
             <ng-container *ngFor="let item of items">
-            <a *ngIf="!item.children?.length" mat-list-item [routerLink]="item.path"
+            <a *ngIf="!isExpandableMenu(item)" mat-list-item [routerLink]="essayMenuPath(item)"
+              [queryParams]="item.queryParams"
               routerLinkActive="active-link" class="nav-item" (click)="closeSidenavOnMobile()">
               <mat-icon matListIcon class="nav-icon">{{ getMenuIcon(item) }}</mat-icon>
               <span class="nav-text">{{ item.name | t }}</span>
             </a>
 
-            <button *ngIf="item.children?.length" type="button" class="nav-item nav-parent"
+            <button *ngIf="isExpandableMenu(item)" type="button" class="nav-item nav-parent"
               [class.active-parent]="isMenuExpanded(item.name)"
               [class.exam-section-parent]="item.name === 'Prelims Examination' || item.name === 'Mains Section'"
               [attr.aria-expanded]="isMenuExpanded(item.name)"
@@ -75,7 +76,7 @@
               <mat-icon class="expand-icon">{{ isMenuExpanded(item.name) ? 'expand_less' : 'expand_more' }}</mat-icon>
             </button>
 
-            <div *ngIf="item.children?.length && isMenuExpanded(item.name)" class="submenu">
+            <div *ngIf="isExpandableMenu(item) && isMenuExpanded(item.name)" class="submenu">
               <ng-container *ngTemplateOutlet="renderMenu; context: {$implicit: item.children}"></ng-container>
             </div>
             </ng-container>

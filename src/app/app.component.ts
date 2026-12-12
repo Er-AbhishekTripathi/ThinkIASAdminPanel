@@ -371,6 +371,23 @@ export class AppComponent implements OnInit, OnDestroy {
     return subtitles[route] || 'Manage your ThinkCivil IAS platform from one workspace.';
   }
 
+  isEssayMenuItem(item: MenuItem): boolean {
+    const name = item.name?.trim().toLowerCase() || '';
+    const path = item.path || '';
+    return name === 'essay' || name.includes('essay') || path.includes('/mains/essay');
+  }
+
+  essayMenuPath(item: MenuItem): string {
+    return this.isEssayMenuItem(item) ? '/question-bank-suite/mains/essay/tests' : item.path;
+  }
+
+  isExpandableMenu(item: MenuItem): boolean {
+    if (this.isEssayMenuItem(item)) {
+      return false;
+    }
+    return !!item.children?.length;
+  }
+
   getMenuIcon(item: MenuItem): string {
     if (item.icon) return item.icon;
 

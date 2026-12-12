@@ -2,6 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { catchError, concatMap, debounceTime, map, of, Subject } from 'rxjs';
 import { environment } from '../../../../environment/environment';
+import { withoutEssayNames } from './essay-types';
 
 export type QbankKind = 'PRELIMS' | 'MAINS';
 
@@ -47,6 +48,8 @@ export interface QbankTest {
   optionalSubject?: string;
   optionalPaper?: string;
   paper?: string;
+  questionPaperPDF?: string;
+  questionPaperPDFHi?: string;
   start?: string;
   end?: string;
   duration: number;
@@ -100,7 +103,7 @@ const EMPTY_MASTERS: QbankMasters = {
   exams: ['UPSC CSE', 'UPPSC', 'APSC Assam', 'TNPSC'],
   subjects: [
     'Polity', 'History', 'Geography', 'Economy', 'Environment', 'Science & Technology',
-    'Art & Culture', 'Current Affairs', 'Ethics', 'Essay'
+    'Art & Culture', 'Current Affairs', 'Ethics'
   ],
   papers: [
     { name: 'GS-I', type: 'GS' },
@@ -308,7 +311,7 @@ export class QuestionBankSuiteStateService {
         ...EMPTY_MASTERS,
         ...rawMasters,
         exams: stringArray(rawMasters['exams'], EMPTY_MASTERS.exams),
-        subjects: stringArray(rawMasters['subjects'], EMPTY_MASTERS.subjects),
+        subjects: withoutEssayNames(stringArray(rawMasters['subjects'], EMPTY_MASTERS.subjects)),
         papers: masterItems(rawMasters['papers'], EMPTY_MASTERS.papers),
         optionals: masterItems(rawMasters['optionals'], []),
         directives: stringArray(rawMasters['directives'], EMPTY_MASTERS.directives),

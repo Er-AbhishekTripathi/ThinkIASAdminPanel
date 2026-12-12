@@ -269,7 +269,8 @@ export class AuthService {
               { name: 'Question Bank', path: '/question-bank-suite/mains/questions', icon: 'quiz' },
               { name: 'Manage Tests', path: '/question-bank-suite/mains/tests', icon: 'assignment' },
               { name: 'Manage Test Series', path: '/question-bank-suite/mains/test-series', icon: 'library_books' },
-              { name: 'Word Import', path: '/question-bank-suite/mains/import', icon: 'upload_file' }
+              { name: 'Word Import', path: '/question-bank-suite/mains/import', icon: 'upload_file' },
+              { name: 'Essay', path: '/question-bank-suite/mains/essay/tests', icon: 'edit_note' }
             ]
           },
           {
@@ -284,6 +285,14 @@ export class AuthService {
           }
         ]
       });
+    }
+
+    const suiteItem = visibleAdminMenu.find(item =>
+      item.path === '/question-bank-suite' || item.path === 'question-bank-suite'
+    );
+    const mainsGroup = suiteItem?.children?.find(item => item.name?.trim().toLowerCase() === 'mains');
+    if (mainsGroup) {
+      mainsGroup.children = this.withEssayTestLink(mainsGroup.children || []);
     }
 
     const suiteIndex = visibleAdminMenu.findIndex(item =>
@@ -304,7 +313,38 @@ export class AuthService {
       visibleAdminMenu.splice(updatedDashboardIndex + 1, 0, suiteItem);
     }
 
-    return visibleAdminMenu;
+    return this.flattenEssayMenuItems(visibleAdminMenu);
+  }
+
+  private isEssayMenuItem(item: MenuItem): boolean {
+    const name = item.name?.trim().toLowerCase() || '';
+    const path = item.path || '';
+    return name === 'essay' || name.includes('essay') || path.includes('/mains/essay');
+  }
+
+  private withEssayTestLink(children: MenuItem[]): MenuItem[] {
+    const essayLink: MenuItem = {
+      name: 'Essay',
+      path: '/question-bank-suite/mains/essay/tests',
+      icon: 'edit_note'
+    };
+    const withoutEssay = children.filter(item => !this.isEssayMenuItem(item));
+    return [...withoutEssay, essayLink];
+  }
+
+  private flattenEssayMenuItems(items: MenuItem[]): MenuItem[] {
+    return items.map(item => {
+      if (this.isEssayMenuItem(item)) {
+        return {
+          name: 'Essay',
+          path: '/question-bank-suite/mains/essay/tests',
+          icon: item.icon || 'edit_note'
+        };
+      }
+      return item.children?.length
+        ? { ...item, children: this.flattenEssayMenuItems(item.children) }
+        : { ...item, children: undefined };
+    });
   }
 
   private normalizeLegacyQuestionManagementGroup(menuItems: MenuItem[]): MenuItem[] {

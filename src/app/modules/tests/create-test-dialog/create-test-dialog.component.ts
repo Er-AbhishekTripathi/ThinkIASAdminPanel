@@ -22,6 +22,7 @@ import { MainsQuestionService } from '../../../shared/services/mains-question.se
 import { TagService } from '../../../shared/services/tag.service';
 import { FormsModule } from '@angular/forms';
 import { environment } from '../../../../environment/environment';
+import { QuestionBankSuiteStateService } from '../../admin/question-bank-suite/question-bank-suite-state.service';
 
 interface Question {
   _id: string;
@@ -91,6 +92,7 @@ export class CreateTestDialogComponent implements OnInit {
   private dialogRef = inject(MatDialogRef<CreateTestDialogComponent>);
   private data = inject(MAT_DIALOG_DATA);
   private http = inject(HttpClient);
+  private qbankStore = inject(QuestionBankSuiteStateService);
 
   testForm: FormGroup;
   isEdit = signal(false);
@@ -264,7 +266,8 @@ export class CreateTestDialogComponent implements OnInit {
     endMinute: ['', Validators.required],
     duration: ['', [Validators.required, Validators.min(1)]],
     marksPerQuestion: [1, [Validators.required, Validators.min(1)]],
-    negativeMarks: [0, [Validators.min(0)]]
+    negativeMarks: [0, [Validators.min(0)]],
+    subject: ['']
   });
 }
 
@@ -283,7 +286,12 @@ endTimeValidator(control: FormControl): { [key: string]: any } | null {
   return null;
 }
 
+  subjectOptions(): string[] {
+    return (this.qbankStore.masters()?.subjects || []).filter(subject => subject.trim().toLowerCase() !== 'essay');
+  }
+
   ngOnInit() {
+    this.qbankStore.initialize();
     this.loadUsageSources();
     this.loadAvailableQuestions().then(() => {
       this.loadTags();
@@ -429,7 +437,8 @@ endTimeValidator(control: FormControl): { [key: string]: any } | null {
       description: test.description,
       duration: test.duration,
     marksPerQuestion: test.marksPerQuestion || 1,
-    negativeMarks: test.negativeMarks || 0
+    negativeMarks: test.negativeMarks || 0,
+    subject: test.subject || test.paper || ''
   });
 
   const questionUids = test.questionUids || [];
@@ -796,6 +805,9 @@ endTimeValidator(control: FormControl): { [key: string]: any } | null {
       this.loading.set(true);
       
       const formValue = this.testForm.value;
+      const subject = typeof formValue.subject === 'string' ? formValue.subject.trim() : '';
+      const isEssay = /^essay$/i.test(subject);
+      const seriesKind = this.data.seriesKind === 'mains' ? 'mains' : 'pre';
       const testData: any = {
         title: formValue.title,
         description: formValue.description,
@@ -804,12 +816,14 @@ endTimeValidator(control: FormControl): { [key: string]: any } | null {
         duration: formValue.duration,
         marksPerQuestion: formValue.marksPerQuestion,
         negativeMarks: formValue.negativeMarks,
-        questionUids: this.selectedQuestions().map(q => q.uid)
+        questionUids: this.selectedQuestions().map(q => q.uid),
+        subject,
+        paper: isEssay ? 'Essay' : (/^essay$/i.test(this.data.test?.paper) ? '' : (this.data.test?.paper || '')),
+        qbankKind: seriesKind
       };
 
       const seriesId = this.data.seriesId;
       const slotId = this.data.slotId;
-      const seriesKind = this.data.seriesKind === 'mains' ? 'mains' : 'pre';
       const operation = seriesId && slotId
         ? this.testService.saveSeriesPaper(seriesKind, seriesId, slotId, testData)
         : this.isEdit()

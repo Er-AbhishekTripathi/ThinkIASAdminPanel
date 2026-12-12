@@ -89,7 +89,9 @@ export class LiveTestsComponent implements OnInit {
   };
 
   ngOnInit() {
-    const seriesKind = this.route.snapshot.queryParamMap.get('seriesKind');
+    const seriesKind = this.route.snapshot.queryParamMap.get('seriesKind')
+      || this.route.snapshot.data['seriesKind']
+      || (this.router.url.includes('/mains') ? 'mains' : this.router.url.includes('/prelims') ? 'pre' : null);
     this.seriesKind.set(seriesKind === 'pre' || seriesKind === 'mains' ? seriesKind : null);
     this.loadTests();
   }
@@ -217,7 +219,7 @@ export class LiveTestsComponent implements OnInit {
       maxHeight: 'calc(100vh - 24px)',
       panelClass: 'create-test-dialog-panel',
       autoFocus: false,
-      data: { test: test || null }
+      data: { test: test || null, seriesKind: this.seriesKind() }
     });
 
     dialogRef.afterClosed().subscribe(result => {

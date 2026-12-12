@@ -683,6 +683,13 @@ td small {
   font-size: 12px;
 }
 
+.picker-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 0 0 auto;
+}
+
 .selected-count {
   flex: 0 0 auto;
   min-width: 92px;
