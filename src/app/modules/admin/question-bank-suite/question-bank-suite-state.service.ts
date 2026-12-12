@@ -50,6 +50,11 @@ export interface QbankTest {
   paper?: string;
   questionPaperPDF?: string;
   questionPaperPDFHi?: string;
+  intro?: string;
+  introHi?: string;
+  introPage?: string;
+  introPageHi?: string;
+  introFontSize?: number;
   start?: string;
   end?: string;
   duration: number;

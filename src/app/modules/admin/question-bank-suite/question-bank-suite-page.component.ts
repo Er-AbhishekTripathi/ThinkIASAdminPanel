@@ -607,6 +607,9 @@ export class QuestionBankSuitePageComponent {
         subject: this.isEssaySection() ? 'Essay' : (this.gsSubjects()[0] || ''),
         questionPaperPDF: '',
         questionPaperPDFHi: '',
+        intro: '',
+        introHi: '',
+        introFontSize: 18,
         start: seriesContext?.start || '',
         end: seriesContext?.start ? this.addMinutesToLocalDateTime(seriesContext.start, duration) : '',
         duration,
@@ -623,7 +626,12 @@ export class QuestionBankSuitePageComponent {
       this.testDraft = null;
       return;
     }
-    this.testDraft = { ...test, questionIds: [...(test.questionIds || [])] };
+    this.testDraft = {
+      ...test,
+      questionIds: [...(test.questionIds || [])],
+      intro: test.intro || test.introPage || '',
+      introHi: test.introHi || test.introPageHi || ''
+    };
   }
 
   saveTest(): void {
