@@ -371,6 +371,14 @@
           <label class="field" *ngIf="!isEssaySection() && testDraft.optionalSubject"><span>Optional paper</span><select name="optionalPaper" [(ngModel)]="testDraft.optionalPaper"><option>Paper-I</option><option>Paper-II</option></select></label>
           <label class="field"><span>Status</span><select name="testStatus" [(ngModel)]="testDraft.status"><option value="draft">Draft</option><option value="live">Live</option><option value="completed">Completed</option></select></label>
         </div>
+        <div class="form-grid">
+          <label class="field wide"><span>Introduction (English)</span>
+            <ckeditor name="testIntro" [editor]="Editor" [config]="editorConfig" [(ngModel)]="testDraft.intro"></ckeditor>
+          </label>
+          <label class="field wide"><span>Introduction (Hindi)</span>
+            <ckeditor name="testIntroHi" [editor]="Editor" [config]="editorConfig" [(ngModel)]="testDraft.introHi"></ckeditor>
+          </label>
+        </div>
         <div class="form-grid" *ngIf="isEssaySection()">
           <div class="field wide">
             <span>Question Papers (PDF)</span>
