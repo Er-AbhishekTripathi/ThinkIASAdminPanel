@@ -1874,6 +1874,36 @@ td select {
   letter-spacing: .12em;
 }
 
+.test-card-subject-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 7px 0 9px;
+  flex-wrap: wrap;
+}
+
+.test-subject-badge,
+.test-optional-subject-badge {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  padding: 5px 9px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1.15;
+}
+
+.test-subject-badge {
+  color: #74520a;
+  background: #fff5d9;
+}
+
+.test-optional-subject-badge {
+  color: #17683f;
+  background: #e8f6ef;
+}
+
 .test-card-heading h3 {
   margin: 0 0 9px;
   color: #1d3853;

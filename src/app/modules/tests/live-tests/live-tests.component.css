@@ -190,6 +190,41 @@
   padding: 28px 28px 18px;
 }
 
+.test-card-subject-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 14px 0 10px;
+  flex-wrap: wrap;
+}
+
+.stage-subject-pill,
+.subject-pill {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  padding: 5px 9px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1.15;
+}
+
+.stage-subject-pill {
+  color: #4859a9;
+  background: #eef0ff;
+}
+
+.subject-pill {
+  color: #74520a;
+  background: #fff5d9;
+}
+
+.optional-subject-pill {
+  color: #17683f;
+  background: #e8f6ef;
+}
+
 .test-card mat-card-title {
   color: #334155;
 }

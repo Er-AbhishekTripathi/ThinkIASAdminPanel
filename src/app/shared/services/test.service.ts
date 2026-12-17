@@ -23,6 +23,11 @@ export interface Test {
   _id: string;
   title: string;
   description: string;
+  subject?: string;
+  optionalSubject?: string;
+  paper?: string;
+  qbankKind?: 'pre' | 'mains';
+  seriesKind?: 'pre' | 'mains';
   introPage?: string;
   introPageHi?: string;
   introFontSize?: number;

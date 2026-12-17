@@ -96,6 +96,18 @@ export class LiveTestsComponent implements OnInit {
     this.loadTests();
   }
 
+  isMainsTest(test: any): boolean {
+    return test?.qbankKind === 'mains'
+      || test?.seriesKind === 'mains'
+      || /^mains/i.test(String(test?.examName || ''))
+      || (!!test?.subject && /^essay$/i.test(String(test.subject)) === false)
+      && !!test?.optionalSubject;
+  }
+
+  testSubjectLabel(test: any): string {
+    return String(test?.subject || test?.paper || test?.optionalSubject || '').trim();
+  }
+
   loadTests() {
     this.loading.set(true);
     if (this.isAdmin) {

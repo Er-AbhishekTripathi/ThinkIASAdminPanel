@@ -280,6 +280,10 @@
           <header class="test-card-header">
             <div class="test-card-heading">
               <span class="test-kind-label">{{ kindLabel(test.kind) }} TEST</span>
+              <div class="test-card-subject-row" *ngIf="test.subject || test.optionalSubject || test.paper">
+                <span class="test-subject-badge" *ngIf="test.subject">Subject: {{ test.subject }}</span>
+                <span class="test-optional-subject-badge" *ngIf="test.optionalSubject">Optional: {{ test.optionalSubject }}</span>
+              </div>
               <h3>{{ test.title }}</h3>
               <div class="test-schedule">
                 <span><mat-icon>event</mat-icon>Starts: {{ test.start ? (test.start | date:'MMM d, y, h:mm:ss a') : 'Not scheduled' }}</span>
@@ -320,7 +324,7 @@
             </div>
           </div>
 
-          <footer class="test-card-actions">
+          <footer class="test-card-actions" *ngIf="test.status !== 'completed'">
             <button type="button" class="button small" (click)="editTest(test)"><mat-icon>edit</mat-icon>Edit/View</button>
             <button type="button" class="button small danger" *ngIf="test.status !== 'completed'" (click)="deleteTest(test)"><mat-icon>delete</mat-icon>Delete</button>
             <button type="button" class="button small" (click)="reopenTestForStudent(test)" [disabled]="reopeningTestId() === test.id">

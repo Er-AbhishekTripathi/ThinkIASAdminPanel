@@ -19,6 +19,11 @@
     <mat-card *ngFor="let test of tests()" class="test-card">
       <mat-card-header>
         <mat-card-title>{{ test.title }}</mat-card-title>
+        <div class="test-card-subject-row">
+          <span *ngIf="isMainsTest(test)" class="stage-subject-pill">Mains</span>
+          <span *ngIf="testSubjectLabel(test)" class="subject-pill">Subject: {{ testSubjectLabel(test) }}</span>
+          <span *ngIf="test.optionalSubject" class="subject-pill optional-subject-pill">Optional: {{ test.optionalSubject }}</span>
+        </div>
         <mat-card-subtitle>
           <div><mat-icon aria-hidden="true">event</mat-icon><span>Starts: {{ test.startTime | date:'medium' }}</span></div>
           <div><mat-icon aria-hidden="true">event_available</mat-icon><span>Ends: {{ test.endTime | date:'medium' }}</span></div>
