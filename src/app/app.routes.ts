@@ -9,6 +9,7 @@ import { ManageCouponComponent } from './modules/admin/manage-coupon/manage-coup
 
 export const routes: Routes = [
   {path:'program-faqs',loadComponent:()=>import('./modules/admin/program-faqs/program-faqs.component').then(m=>m.ProgramFaqsComponent),canActivate:[authGuard,roleGuard],data:{role:'admin'}},
+  {path:'student-menu',loadComponent:()=>import('./modules/admin/student-menu/student-menu.component').then(m=>m.StudentMenuComponent),canActivate:[authGuard,roleGuard],data:{role:'admin'}},
   { path: 'students/:id', loadComponent: () => import('./modules/admin/student-profile/student-profile.component').then(m => m.StudentProfileComponent), canActivate: [authGuard, roleGuard], data: { role: 'admin' } },
   { path: 'careers', loadComponent: () => import('./modules/admin/careers/careers.component').then(m => m.CareersComponent), canActivate: [authGuard, roleGuard], data: { role: 'admin' } },
   { path: '', redirectTo: '/login', pathMatch: 'full' },

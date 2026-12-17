@@ -155,6 +155,9 @@ export class AuthService {
         if (!websitePagePaths.some(path => this.isAppSettingsItem(path))) {
           children.push({ name: 'App Settings', path: '/app-settings', icon: 'phone_android' });
         }
+        if (!websitePagePaths.includes('/student-menu')) {
+          children.push({ name: 'Student Menu', path: '/student-menu', icon: 'menu' });
+        }
 
         return {
           ...item,

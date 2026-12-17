@@ -23,19 +23,21 @@
         </button>
     </div>
 
+    <div class="exam-category-nav" role="tablist" aria-label="Exam category">
+        <button type="button" class="exam-category-button" role="tab"
+            [class.active]="examCategory === 'prelims'"
+            (click)="switchExamCategory('prelims')">
+            Prelims
+        </button>
+        <button type="button" class="exam-category-button" role="tab"
+            [class.active]="examCategory === 'mains'"
+            (click)="switchExamCategory('mains')">
+            Mains
+        </button>
+    </div>
+
     <!-- UPSC SYLLABUS TAB -->
     <div *ngIf="activeTab === 'upsc-syllabus'" class="tab-content">
-        <!-- Sub-tabs for Prelims and Mains -->
-        <div class="syllabus-subtabs">
-            <button class="subtab-button" [class.active]="syllabusSubTab === 'prelims'"
-                (click)="switchSyllabusSubTab('prelims')">
-                Prelims Examination Syllabus
-            </button>
-            <button class="subtab-button" [class.active]="syllabusSubTab === 'mains'"
-                (click)="switchSyllabusSubTab('mains')">
-                Mains Examination Syllabus
-            </button>
-        </div>
 
         <!-- Prelims Subtab -->
         <div *ngIf="syllabusSubTab === 'prelims'" class="syllabus-subtab-content">
@@ -874,22 +876,28 @@
 
         <div class="loading" *ngIf="topicwiseCategoriesLoading">Loading topicwise sections...</div>
         <ng-container *ngIf="!topicwiseCategoriesLoading">
-            <div class="topicwise-category-tabs" *ngIf="topicwiseCategories.length">
-                <div class="topicwise-category-tab" *ngFor="let category of topicwiseCategories">
-                    <button class="subtab-button"
-                        [class.active]="activeTopicwiseCategoryKey === category.key"
-                        (click)="activeTopicwiseCategoryKey = category.key">
-                        {{ category.name }}
-                        <small>{{ category.group | titlecase }}</small>
-                    </button>
-                    <button class="topicwise-delete-button" type="button"
-                        [disabled]="topicwiseCategorySaving"
-                        [attr.aria-label]="'Delete ' + category.name"
-                        (click)="deleteTopicwiseCategory(category)">
-                        <i class="fa fa-trash"></i>
-                    </button>
+            <section class="category-group-list">
+                <h3 class="category-group-heading">{{ examCategory | titlecase }} categories</h3>
+                <div class="topicwise-category-tabs" *ngIf="topicwiseCategoriesFor(examCategory).length">
+                    <div class="topicwise-category-tab" *ngFor="let category of topicwiseCategoriesFor(examCategory)">
+                        <button class="subtab-button"
+                            [class.active]="activeTopicwiseCategoryKey === category.key"
+                            (click)="activeTopicwiseCategoryKey = category.key">
+                            {{ category.name }}
+                        </button>
+                        <button class="topicwise-delete-button" type="button"
+                            [disabled]="topicwiseCategorySaving"
+                            [attr.aria-label]="'Delete ' + category.name"
+                            (click)="deleteTopicwiseCategory(category)">
+                            <i class="fa fa-trash"></i>
+                        </button>
+                    </div>
                 </div>
-            </div>
+                <div class="topicwise-empty-state"
+                    *ngIf="!topicwiseCategoriesFor(examCategory).length && !topicwiseCategoryError">
+                    No {{ examCategory }} topicwise sections yet. Create a section in this group to start adding folders and file links.
+                </div>
+            </section>
             <app-directory-explorer *ngIf="selectedTopicwiseCategory() as category"
                 [category]="category.key" [categoryName]="category.name">
             </app-directory-explorer>
@@ -900,104 +908,21 @@
         </ng-container>
     </div>
     <div *ngIf="activeTab === 'videos'" class="tab-content">
-        <!-- Subtabs for video categories -->
-        <div class="video-subtabs">
-            <button class="subtab-button" [class.active]="videoSubTab === 'gs1'" (click)="switchVideoSubTab('gs1')">
-                GS Paper 1 Videos
-            </button>
-            <button class="subtab-button" [class.active]="videoSubTab === 'gs2'" (click)="switchVideoSubTab('gs2')">
-                GS Paper 2 Videos
-            </button>
-            <button class="subtab-button" [class.active]="videoSubTab === 'gs3'" (click)="switchVideoSubTab('gs3')">
-                GS Paper 3 Videos
-            </button>
-            <button class="subtab-button" [class.active]="videoSubTab === 'gs4'" (click)="switchVideoSubTab('gs4')">
-                GS Paper 4 Videos
-            </button>
-            <button class="subtab-button" [class.active]="videoSubTab === 'essay'" (click)="switchVideoSubTab('essay')">
-                Essay Writing Videos
-            </button>
-            <button class="subtab-button" [class.active]="videoSubTab === 'qualifying'"
-                (click)="switchVideoSubTab('qualifying')">
-                Qualifying Paper Videos
-            </button>
-            <button class="subtab-button" [class.active]="videoSubTab === 'strategy'"
-                (click)="switchVideoSubTab('strategy')">
-                Strategy Sessions
-            </button>
-            <button class="subtab-button" [class.active]="videoSubTab === 'current'"
-                (click)="switchVideoSubTab('current')">
-                Current Affairs
-            </button>
-            <button class="subtab-button" [class.active]="videoSubTab === 'mock'" (click)="switchVideoSubTab('mock')">
-                Mock Interviews
-            </button>
-        </div>
-
-        <!-- Dynamic Directory Explorer for each video subtab -->
-        <div class="video-directory-explorer">
-            <!-- GS Paper 1 Videos -->
-            <div *ngIf="videoSubTab === 'gs1'" class="tab-content active">
-                <app-directory-explorer [category]="'gs1-videos'" [categoryName]="'GS Paper 1 Videos'"
-                    [resourceType]="'video'">
-                </app-directory-explorer>
+        <section class="category-group-list">
+            <h3 class="category-group-heading">{{ examCategory | titlecase }} video categories</h3>
+            <div class="video-subtabs">
+                <button type="button" class="subtab-button" *ngFor="let tab of videoTabsFor()"
+                    [class.active]="videoSubTab === tab.id"
+                    (click)="switchVideoSubTab(tab.id)">
+                    {{ tab.label }}
+                </button>
             </div>
+        </section>
 
-            <!-- GS Paper 2 Videos -->
-            <div *ngIf="videoSubTab === 'gs2'" class="tab-content">
-                <app-directory-explorer [category]="'gs2-videos'" [categoryName]="'GS Paper 2 Videos'"
-                    [resourceType]="'video'">
-                </app-directory-explorer>
-            </div>
-
-            <!-- GS Paper 3 Videos -->
-            <div *ngIf="videoSubTab === 'gs3'" class="tab-content">
-                <app-directory-explorer [category]="'gs3-videos'" [categoryName]="'GS Paper 3 Videos'"
-                    [resourceType]="'video'">
-                </app-directory-explorer>
-            </div>
-
-            <!-- GS Paper 4 Videos -->
-            <div *ngIf="videoSubTab === 'gs4'" class="tab-content">
-                <app-directory-explorer [category]="'gs4-videos'" [categoryName]="'GS Paper 4 Videos'"
-                    [resourceType]="'video'">
-                </app-directory-explorer>
-            </div>
-
-            <!-- Essay Writing Videos -->
-            <div *ngIf="videoSubTab === 'essay'" class="tab-content">
-                <app-directory-explorer [category]="'essay-videos'" [categoryName]="'Essay Writing Videos'"
-                    [resourceType]="'video'">
-                </app-directory-explorer>
-            </div>
-
-            <!-- Qualifying Paper Videos -->
-            <div *ngIf="videoSubTab === 'qualifying'" class="tab-content">
-                <app-directory-explorer [category]="'qualifying-paper-videos'" [categoryName]="'Qualifying Paper Videos'"
-                    [resourceType]="'video'">
-                </app-directory-explorer>
-            </div>
-
-            <!-- Strategy Sessions -->
-            <div *ngIf="videoSubTab === 'strategy'" class="tab-content">
-                <app-directory-explorer [category]="'strategy-sessions'" [categoryName]="'Strategy Sessions'"
-                    [resourceType]="'video'">
-                </app-directory-explorer>
-            </div>
-
-            <!-- Current Affairs -->
-            <div *ngIf="videoSubTab === 'current'" class="tab-content">
-                <app-directory-explorer [category]="'current-affairs'" [categoryName]="'Current Affairs'"
-                    [resourceType]="'video'">
-                </app-directory-explorer>
-            </div>
-
-            <!-- Mock Interviews -->
-            <div *ngIf="videoSubTab === 'mock'" class="tab-content">
-                <app-directory-explorer [category]="'mock-interviews'" [categoryName]="'Mock Interviews'"
-                    [resourceType]="'video'">
-                </app-directory-explorer>
-            </div>
+        <div class="video-directory-explorer" *ngIf="selectedVideoTab() as tab">
+            <app-directory-explorer [category]="tab.category" [categoryName]="tab.label"
+                [resourceType]="'video'">
+            </app-directory-explorer>
         </div>
     </div>
 </div>
