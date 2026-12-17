@@ -29,20 +29,45 @@ interface StudentMenuRow {
 })
 export class StudentMenuComponent implements OnInit {
   private http = inject(HttpClient);
-  readonly types = ['fresh', 'pre', 'mains', 'combo'];
-  readonly expandKinds = [
+  readonly types = [
+    { id: 'fresh', label: 'Fresh' },
+    { id: 'pre', label: 'Prelims' },
+    { id: 'mains', label: 'Mains' },
+    { id: 'combo', label: 'Combo' }
+  ];
+  readonly pages = [
+    { value: '', label: 'Folder only (opens sub-menus)' },
+    { value: '/dashboard', label: 'Dashboard' },
+    { value: '/demo-tests', label: 'Demo Test' },
+    { value: '/prelims-tests', label: 'Prelims Tests' },
+    { value: '/prelims-results', label: 'Prelims Results' },
+    { value: '/pre-materials', label: 'Prelims Resources' },
+    { value: '/pre-session', label: 'Prelims Mentorship' },
+    { value: '/prelims-test-series', label: 'Prelims Test Series' },
+    { value: '/mains-tests', label: 'Mains Test' },
+    { value: '/student-answer-writing', label: 'Daily Answer Writing' },
+    { value: '/mains-results', label: 'Answer Evaluation' },
+    { value: '/mains-materials', label: 'Mains Study Materials' },
+    { value: '/mains-session', label: 'Mains Mentorship' },
+    { value: '/mains-test-series', label: 'Mains Test Series' },
+    { value: '/live-test', label: 'Live Test' },
+    { value: '/view/current', label: 'Daily Current Affairs' },
+    { value: '/support-tickets', label: 'Support Tickets' }
+  ];
+  readonly paperOptions = [
     { value: '', label: 'None' },
-    { value: 'optional_mentorship', label: 'Optional subjects (mentorship)' },
-    { value: 'optional_series', label: 'Optional subjects (test series)' },
-    { value: 'essay', label: 'Essay (paper=Essay)' },
-    { value: 'qualifying', label: 'Qualifying papers' }
+    { value: 'Essay', label: 'Essay' },
+    { value: 'Paper A (Indian Language)', label: 'Paper A (Indian Language)' },
+    { value: 'Paper B (English)', label: 'Paper B (English)' }
   ];
   menus: StudentMenuRow[] = [];
   form: StudentMenuRow | null = null;
-  queryParamsText = '{}';
+  paperFilter = '';
+  optionalSubject = '';
   error = '';
   message = '';
   saving = false;
+  moving = false;
   filterType = '';
 
   ngOnInit() {
@@ -69,6 +94,15 @@ export class StudentMenuComponent implements OnInit {
     return this.rows.filter(item => item.key && item.key !== currentKey);
   }
 
+  pageLabel(path: string): string {
+    return this.pages.find(page => page.value === path)?.label || path || 'Folder';
+  }
+
+  hasCustomPath(): boolean {
+    const path = this.form?.path || '';
+    return !!path && !this.pages.some(page => page.value === path);
+  }
+
   load() {
     this.error = '';
     this.http.get<{ success: boolean; data: StudentMenuRow[] }>(`${environment.apiUrl}/student-menus`).subscribe({
@@ -86,14 +120,20 @@ export class StudentMenuComponent implements OnInit {
       path: '',
       icon: 'menu',
       parentKey: '',
-      sortOrder: 0,
+      sortOrder: this.nextOrder(menu?.parentKey || ''),
       visible: true,
       queryParams: {},
       expandKind: '',
       ...menu,
-      studentTypes: [...(menu?.studentTypes || this.types)]
+      studentTypes: [...(menu?.studentTypes || this.types.map(type => type.id))]
     };
-    this.queryParamsText = JSON.stringify(this.form.queryParams || {}, null, 2);
+    this.paperFilter = this.form.queryParams?.['paper'] || '';
+    this.optionalSubject = this.form.queryParams?.['optionalSubject'] || '';
+  }
+
+  nextOrder(parentKey: string): number {
+    const siblings = this.menus.filter(menu => (menu.parentKey || '') === (parentKey || ''));
+    return siblings.reduce((max, menu) => Math.max(max, Number(menu.sortOrder) || 0), 0) + 10;
   }
 
   toggleType(type: string) {
@@ -101,7 +141,7 @@ export class StudentMenuComponent implements OnInit {
     const selected = new Set(this.form.studentTypes);
     if (selected.has(type)) selected.delete(type);
     else selected.add(type);
-    this.form.studentTypes = this.types.filter(item => selected.has(item));
+    this.form.studentTypes = this.types.map(item => item.id).filter(id => selected.has(id));
   }
 
   save() {
@@ -110,18 +150,11 @@ export class StudentMenuComponent implements OnInit {
       this.error = 'Menu name is required.';
       return;
     }
-    let queryParams = {};
-    try {
-      queryParams = this.queryParamsText.trim() ? JSON.parse(this.queryParamsText) : {};
-      if (!queryParams || typeof queryParams !== 'object' || Array.isArray(queryParams)) {
-        throw new Error('Query params must be a JSON object.');
-      }
-    } catch {
-      this.error = 'Query params must be valid JSON, for example {"paper":"Essay"}.';
-      return;
-    }
     this.saving = true;
     this.error = '';
+    const queryParams: Record<string, string> = {};
+    if (this.paperFilter) queryParams['paper'] = this.paperFilter;
+    if (this.optionalSubject.trim()) queryParams['optionalSubject'] = this.optionalSubject.trim();
     const payload = { ...this.form, queryParams };
     const request = this.form._id
       ? this.http.put(`${environment.apiUrl}/student-menus/${this.form._id}`, payload)
@@ -130,12 +163,46 @@ export class StudentMenuComponent implements OnInit {
       next: () => {
         this.form = null;
         this.saving = false;
-        this.message = 'Student menu saved.';
+        this.message = 'Menu saved. Student panel will show this after refresh / login.';
         this.load();
       },
       error: err => {
         this.saving = false;
         this.error = err.error?.message || 'Unable to save menu.';
+      }
+    });
+  }
+
+  siblings(menu: StudentMenuRow): StudentMenuRow[] {
+    return this.menus
+      .filter(item => (item.parentKey || '') === (menu.parentKey || ''))
+      .sort((a, b) => (a.sortOrder || 0) - (b.sortOrder || 0) || a.name.localeCompare(b.name));
+  }
+
+  canMove(menu: StudentMenuRow, direction: -1 | 1): boolean {
+    const list = this.siblings(menu);
+    const index = list.findIndex(item => item._id === menu._id);
+    return index + direction >= 0 && index + direction < list.length;
+  }
+
+  move(menu: StudentMenuRow, direction: -1 | 1) {
+    if (this.moving || !this.canMove(menu, direction)) return;
+    const list = [...this.siblings(menu)];
+    const index = list.findIndex(item => item._id === menu._id);
+    const swap = index + direction;
+    [list[index], list[swap]] = [list[swap], list[index]];
+    const items = list.map((item, order) => ({ id: item._id, sortOrder: (order + 1) * 10 }));
+    this.moving = true;
+    this.error = '';
+    this.http.put<{ success: boolean; data: StudentMenuRow[] }>(`${environment.apiUrl}/student-menus/reorder`, { items }).subscribe({
+      next: response => {
+        this.menus = response.data || [];
+        this.moving = false;
+        this.message = 'Menu order saved. Same order will show on student panel.';
+      },
+      error: err => {
+        this.moving = false;
+        this.error = err.error?.message || 'Unable to change menu order.';
       }
     });
   }
