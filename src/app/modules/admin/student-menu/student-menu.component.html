@@ -1,0 +1,119 @@
+<main class="menu-page">
+  <header class="page-header">
+    <div class="title-block">
+      <div class="title-icon">☰</div>
+      <div>
+        <h1>{{ 'Student Menu' | t }}</h1>
+        <p>Create, edit and delete the student portal side menu. Changes apply after the student refreshes or logs in again.</p>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button class="secondary-btn" type="button" (click)="resetDefaults()">Restore defaults</button>
+      <button class="primary-btn" type="button" (click)="edit()">
+        <span class="button-icon">+</span> Add menu
+      </button>
+    </div>
+  </header>
+
+  <p role="alert" class="message error" *ngIf="error">{{ error }}</p>
+  <p role="status" class="message success" *ngIf="message">{{ message }}</p>
+
+  <section class="toolbar">
+    <div>
+      <h2>Menu list</h2>
+      <p>{{ rows.length }} items</p>
+    </div>
+    <label class="filter-field">
+      <span>Show for student type</span>
+      <select [(ngModel)]="filterType">
+        <option value="">All types</option>
+        <option *ngFor="let type of types" [value]="type">{{ type | titlecase }}</option>
+      </select>
+    </label>
+  </section>
+
+  <form *ngIf="form" class="editor-card" (ngSubmit)="save()">
+    <div class="editor-header">
+      <div>
+        <span class="eyebrow">{{ form._id ? 'UPDATE MENU' : 'NEW MENU' }}</span>
+        <h2>{{ form._id ? 'Edit menu' : 'Create menu' }}</h2>
+      </div>
+      <button class="close-btn" type="button" aria-label="Close" (click)="form = null">&times;</button>
+    </div>
+    <div class="form-grid">
+      <label>Name (English)
+        <input name="name" [(ngModel)]="form.name" required maxlength="80">
+      </label>
+      <label>Name (Hindi)
+        <input name="nameHi" [(ngModel)]="form.nameHi" maxlength="80">
+      </label>
+      <label>Route path
+        <input name="path" [(ngModel)]="form.path" placeholder="/dashboard">
+      </label>
+      <label>Icon (Material)
+        <input name="icon" [(ngModel)]="form.icon" placeholder="dashboard">
+      </label>
+      <label>Parent menu
+        <select name="parentKey" [(ngModel)]="form.parentKey">
+          <option value="">Top level</option>
+          <option *ngFor="let item of parentOptions()" [value]="item.key">
+            {{ '— '.repeat(item.depth || 0) }}{{ item.name }}
+          </option>
+        </select>
+      </label>
+      <label>Order
+        <input name="sortOrder" type="number" [(ngModel)]="form.sortOrder">
+      </label>
+      <label>Special group
+        <select name="expandKind" [(ngModel)]="form.expandKind">
+          <option *ngFor="let kind of expandKinds" [value]="kind.value">{{ kind.label }}</option>
+        </select>
+      </label>
+      <label>Query params (JSON)
+        <textarea name="queryParams" rows="3" [(ngModel)]="queryParamsText"></textarea>
+      </label>
+      <fieldset class="full-width types-field">
+        <legend>Visible for</legend>
+        <label *ngFor="let type of types">
+          <input type="checkbox" [checked]="form.studentTypes.includes(type)" (change)="toggleType(type)">
+          {{ type | titlecase }}
+        </label>
+      </fieldset>
+      <label class="active-field">
+        <input name="visible" type="checkbox" [(ngModel)]="form.visible">
+        <span>Visible in student portal</span>
+      </label>
+    </div>
+    <div class="form-actions">
+      <button class="secondary-btn" type="button" (click)="form = null">Cancel</button>
+      <button class="primary-btn" type="submit" [disabled]="saving">{{ saving ? 'Saving...' : 'Save menu' }}</button>
+    </div>
+  </form>
+
+  <section *ngIf="!rows.length" class="empty-state">
+    <h2>No menus</h2>
+    <p>Add a menu or restore the default student list.</p>
+  </section>
+
+  <section class="menu-list" *ngIf="rows.length">
+    <article class="menu-card" *ngFor="let menu of rows" [style.marginLeft.px]="(menu.depth || 0) * 18">
+      <div class="menu-card-top">
+        <strong>{{ menu.name }}</strong>
+        <span class="status" [class.hidden-status]="!menu.visible">{{ menu.visible ? 'Visible' : 'Hidden' }}</span>
+      </div>
+      <p class="meta">
+        {{ menu.path || 'Group' }}
+        <span *ngIf="menu.icon"> · {{ menu.icon }}</span>
+        · {{ menu.studentTypes.join(', ') }}
+        <span *ngIf="menu.expandKind"> · {{ menu.expandKind }}</span>
+      </p>
+      <div class="menu-footer">
+        <span class="order-label">Order {{ menu.sortOrder }}</span>
+        <div>
+          <button class="edit-btn" type="button" (click)="edit(menu)">Edit</button>
+          <button class="delete-btn" type="button" (click)="remove(menu)">Delete</button>
+        </div>
+      </div>
+    </article>
+  </section>
+</main>

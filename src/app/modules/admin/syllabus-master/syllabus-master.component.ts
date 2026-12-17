@@ -49,6 +49,20 @@ export function atLeastOneLanguageValidator(control: AbstractControl): Validatio
 export class SyllabusMasterComponent implements OnInit {
   // Main tabs - Added 'videos' option
   activeTab: 'upsc-syllabus' | 'topicwise' | 'videos' = 'upsc-syllabus';
+  examCategory: 'prelims' | 'mains' = 'prelims';
+  readonly prelimsVideoTabs = [
+    { id: 'current' as const, label: 'Current Affairs', category: 'current-affairs' },
+    { id: 'strategy' as const, label: 'Strategy Sessions', category: 'strategy-sessions' },
+    { id: 'mock' as const, label: 'Mock Interviews', category: 'mock-interviews' }
+  ];
+  readonly mainsVideoTabs = [
+    { id: 'gs1' as const, label: 'GS Paper 1 Videos', category: 'gs1-videos' },
+    { id: 'gs2' as const, label: 'GS Paper 2 Videos', category: 'gs2-videos' },
+    { id: 'gs3' as const, label: 'GS Paper 3 Videos', category: 'gs3-videos' },
+    { id: 'gs4' as const, label: 'GS Paper 4 Videos', category: 'gs4-videos' },
+    { id: 'essay' as const, label: 'Essay Writing Videos', category: 'essay-videos' },
+    { id: 'qualifying' as const, label: 'Qualifying Paper Videos', category: 'qualifying-paper-videos' }
+  ];
   
   // Syllabus subtabs
   syllabusSubTab: 'prelims' | 'mains' = 'prelims';
@@ -65,7 +79,7 @@ export class SyllabusMasterComponent implements OnInit {
   topicwiseCategoryMessage = '';
   
   // Video subtabs
-  videoSubTab: 'gs1' | 'gs2' | 'gs3' | 'gs4' | 'essay' | 'qualifying' | 'strategy' | 'current' | 'mock' = 'gs1';
+  videoSubTab = 'current';
   
   // Forms (keep existing)
   prelimsForm: FormGroup;
@@ -131,6 +145,8 @@ export class SyllabusMasterComponent implements OnInit {
   // Keep existing methods exactly as they are
   switchSyllabusSubTab(subtab: 'prelims' | 'mains'): void {
     this.syllabusSubTab = subtab;
+    this.examCategory = subtab;
+    this.topicwiseCategoryGroup = subtab;
     if (subtab === 'prelims') {
       this.loadPrelimsData();
     } else {
@@ -144,8 +160,9 @@ export class SyllabusMasterComponent implements OnInit {
     this.topicwiseDirectoryService.getCategories().subscribe({
       next: response => {
         this.topicwiseCategories = response.categories || [];
-        if (!this.topicwiseCategories.some(category => category.key === this.activeTopicwiseCategoryKey)) {
-          this.activeTopicwiseCategoryKey = this.topicwiseCategories[0]?.key || null;
+        const grouped = this.topicwiseCategoriesFor(this.examCategory);
+        if (!grouped.some(category => category.key === this.activeTopicwiseCategoryKey)) {
+          this.activeTopicwiseCategoryKey = grouped[0]?.key || this.topicwiseCategories[0]?.key || null;
         }
         this.topicwiseCategoriesLoading = false;
       },
@@ -157,7 +174,38 @@ export class SyllabusMasterComponent implements OnInit {
   }
 
   selectedTopicwiseCategory(): TopicwiseCategory | null {
-    return this.topicwiseCategories.find(category => category.key === this.activeTopicwiseCategoryKey) || null;
+    return this.topicwiseCategoriesFor(this.examCategory).find(category => category.key === this.activeTopicwiseCategoryKey)
+      || this.topicwiseCategories.find(category => category.key === this.activeTopicwiseCategoryKey)
+      || null;
+  }
+
+  topicwiseCategoriesFor(group: 'prelims' | 'mains'): TopicwiseCategory[] {
+    return this.topicwiseCategories.filter(category => category.group === group);
+  }
+
+  videoTabsFor(group: 'prelims' | 'mains' = this.examCategory): { id: string; label: string; category: string }[] {
+    return group === 'mains' ? this.mainsVideoTabs : this.prelimsVideoTabs;
+  }
+
+  selectedVideoTab() {
+    return this.videoTabsFor().find(tab => tab.id === this.videoSubTab) || this.videoTabsFor()[0];
+  }
+
+  switchExamCategory(group: 'prelims' | 'mains'): void {
+    this.examCategory = group;
+    this.syllabusSubTab = group;
+    this.topicwiseCategoryGroup = group;
+    const topicwise = this.topicwiseCategoriesFor(group);
+    if (!topicwise.some(category => category.key === this.activeTopicwiseCategoryKey)) {
+      this.activeTopicwiseCategoryKey = topicwise[0]?.key || null;
+    }
+    const videos = this.videoTabsFor(group);
+    if (!videos.some(tab => tab.id === this.videoSubTab)) {
+      this.videoSubTab = videos[0].id;
+    }
+    if (this.activeTab === 'upsc-syllabus') {
+      this.switchSyllabusSubTab(group);
+    }
   }
 
   createTopicwiseCategory(): void {
@@ -179,10 +227,11 @@ export class SyllabusMasterComponent implements OnInit {
       next: response => {
         this.topicwiseCategories = [...this.topicwiseCategories, response.category]
           .sort((left, right) => left.group.localeCompare(right.group) || left.name.localeCompare(right.name));
+        this.examCategory = response.category.group;
+        this.topicwiseCategoryGroup = response.category.group;
         this.activeTopicwiseCategoryKey = response.category.key;
         this.topicwiseCategoryName = '';
         this.topicwiseCategoryNameHi = '';
-        this.topicwiseCategoryGroup = 'prelims';
         this.topicwiseCategoryFormVisible = false;
         this.topicwiseCategorySaving = false;
         this.topicwiseCategoryMessage = 'Topicwise section created successfully.';
@@ -207,7 +256,8 @@ export class SyllabusMasterComponent implements OnInit {
       next: response => {
         this.topicwiseCategories = this.topicwiseCategories.filter(item => item._id !== category._id);
         if (this.activeTopicwiseCategoryKey === category.key) {
-          this.activeTopicwiseCategoryKey = this.topicwiseCategories[0]?.key || null;
+          this.activeTopicwiseCategoryKey =
+            this.topicwiseCategoriesFor(this.examCategory)[0]?.key || this.topicwiseCategories[0]?.key || null;
         }
         this.topicwiseCategorySaving = false;
         this.topicwiseCategoryMessage =
@@ -221,7 +271,7 @@ export class SyllabusMasterComponent implements OnInit {
   }
 
   // New method for video subtabs
-  switchVideoSubTab(subtab: 'gs1' | 'gs2' | 'gs3' | 'gs4' | 'essay' | 'qualifying' | 'strategy' | 'current' | 'mock'): void {
+  switchVideoSubTab(subtab: string): void {
     this.videoSubTab = subtab;
   }
 
