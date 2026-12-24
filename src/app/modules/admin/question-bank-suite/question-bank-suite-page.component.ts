@@ -24,6 +24,7 @@ import {
   QuestionBankSuiteStateService
 } from './question-bank-suite-state.service';
 import { isEssayName, withoutEssayNames } from './essay-types';
+import { AuthService } from '../../../shared/services/auth.service';
 
 type MasterTab = 'exams' | 'subjects' | 'papers' | 'optionals' | 'directives';
 
@@ -91,6 +92,7 @@ function createQuestion(kind: QbankKind, masters: QbankMasters): QbankQuestion {
 })
 export class QuestionBankSuitePageComponent {
   readonly store = inject(QuestionBankSuiteStateService);
+  private readonly authService = inject(AuthService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly dialog = inject(MatDialog);
@@ -135,6 +137,15 @@ export class QuestionBankSuitePageComponent {
   readonly externalTestUsage = signal<Map<string, string[]>>(new Map());
 
   questionSearch = '';
+  questionExamFilter = '';
+  questionSubjectFilter = '';
+  questionPaperFilter = '';
+  questionTagFilter = '';
+  testPickerSearch = '';
+  testPickerExamFilter = '';
+  testPickerSubjectFilter = '';
+  testPickerPaperFilter = '';
+  testPickerTagFilter = '';
   testSearch = '';
   testExamFilter = '';
   testStatusFilter = '';
@@ -164,6 +175,7 @@ export class QuestionBankSuitePageComponent {
   duplicateImportCount = 0;
   importMessage = '';
   importError = '';
+  importFileName = '';
   newMasterName = '';
   newMasterType = 'GS';
   backupMessage = '';
@@ -265,9 +277,37 @@ export class QuestionBankSuitePageComponent {
       !question.deleted &&
       question.kind === this.kind() &&
       this.matchesQuestionScope(question) &&
+      (!this.questionExamFilter || question.exam === this.questionExamFilter) &&
+      (!this.questionSubjectFilter || question.subject === this.questionSubjectFilter) &&
+      (!this.questionPaperFilter || question.paper === this.questionPaperFilter) &&
+      (!this.questionTagFilter || question.tags?.includes(this.questionTagFilter)) &&
       (!query || `${this.plainQuestionText(question.en)} ${this.plainQuestionText(question.hi || '')} ${question.exam || ''} ${question.subject || ''} ${(question.tags || []).join(' ')}`
         .toLowerCase().includes(query))
     ).sort((left, right) => Number(this.hasHighlightedTag(right)) - Number(this.hasHighlightedTag(left)));
+  }
+
+  questionFilterValues(field: 'exam' | 'subject' | 'paper' | 'tag'): string[] {
+    const values = new Set<string>();
+    for (const question of this.store.questions()) {
+      if (question.deleted || question.kind !== this.kind() || !this.matchesQuestionScope(question)) continue;
+      if (field === 'tag') {
+        for (const tag of question.tags || []) {
+          if (tag.trim()) values.add(tag.trim());
+        }
+      } else {
+        const value = question[field];
+        if (typeof value === 'string' && value.trim()) values.add(value.trim());
+      }
+    }
+    return [...values].sort((left, right) => left.localeCompare(right));
+  }
+
+  clearQuestionFilters(): void {
+    this.questionSearch = '';
+    this.questionExamFilter = '';
+    this.questionSubjectFilter = '';
+    this.questionPaperFilter = '';
+    this.questionTagFilter = '';
   }
 
   hasHighlightedTag(question: QbankQuestion): boolean {
@@ -348,6 +388,18 @@ export class QuestionBankSuitePageComponent {
     }
 
     return labels;
+  }
+
+  allQuestionUsages(question: QbankQuestion): string[] {
+    const usages: string[] = [];
+    for (const exam of this.usedInExams(question)) {
+      const label = `Used in ${exam}`;
+      if (!usages.includes(label)) usages.push(label);
+    }
+    for (const test of this.usedInTests(question)) {
+      if (!usages.includes(test)) usages.push(test);
+    }
+    return usages;
   }
 
   questionExamSummary(kind: QbankKind): QuestionGroupSummary[] {
@@ -675,8 +727,8 @@ export class QuestionBankSuitePageComponent {
     }
   }
 
-  private showQuestionUsage(question: QbankQuestion): void {
-    const usages = this.usedInTests(question);
+  showQuestionUsage(question: QbankQuestion): void {
+    const usages = this.allQuestionUsages(question);
     if (!usages.length) return;
 
     this.dialog.open(QuestionUsageInfoDialogComponent, {
@@ -852,6 +904,8 @@ export class QuestionBankSuitePageComponent {
   confirmImport(): void {
     if (!this.importPreview.length) return;
     const count = this.importPreview.length;
+    const currentUser = this.authService.currentUser();
+    const importedBy = currentUser?.fullName?.trim() || currentUser?.email?.trim() || 'Admin';
     this.store.update(state => {
       state.questions.unshift(...this.importPreview);
       state.imports.push({
@@ -859,6 +913,8 @@ export class QuestionBankSuitePageComponent {
         kind: this.kind(),
         count,
         created: Date.now(),
+        importedBy,
+        fileName: this.importFileName || '',
         questionIds: this.importPreview.map(question => question.id)
       });
     });
@@ -866,6 +922,7 @@ export class QuestionBankSuitePageComponent {
     this.importText = '';
     this.englishImportText = '';
     this.hindiImportText = '';
+    this.importFileName = '';
     this.importMessage = `${count} question(s) imported.`;
     this.importError = '';
   }
@@ -886,6 +943,15 @@ export class QuestionBankSuitePageComponent {
   importDate(record: Record<string, unknown>): string {
     const timestamp = typeof record['created'] === 'number' ? record['created'] : Number(record['created']);
     return Number.isFinite(timestamp) ? new Date(timestamp).toLocaleString() : '—';
+  }
+
+  importRecordDescription(record: Record<string, unknown>): string {
+    const importedBy = typeof record['importedBy'] === 'string' ? record['importedBy'].trim() : '';
+    const fileName = typeof record['fileName'] === 'string' ? record['fileName'].trim() : '';
+    const details = [importedBy ? `Imported by ${importedBy}` : 'Imported by Admin'];
+    if (fileName) details.push(fileName);
+    details.push(this.importDate(record));
+    return details.join(' · ');
   }
 
   undoImport(record: Record<string, unknown>): void {
@@ -920,6 +986,7 @@ export class QuestionBankSuitePageComponent {
       return;
     }
     try {
+      this.importFileName = file.name;
       if (/\.json$/i.test(file.name)) {
         this.englishImportText = '';
         this.hindiImportText = '';
@@ -1224,11 +1291,13 @@ export class QuestionBankSuitePageComponent {
         : typeof questionText['english'] === 'string' ? questionText['english'] : '',
       hi: typeof row['hi'] === 'string' ? row['hi']
         : typeof questionText['hindi'] === 'string' ? questionText['hindi'] : '',
-      options: rawOptions.filter((option): option is string => typeof option === 'string'),
-      optionsHi: Array.isArray(row['optionsHi'])
+      options: this.kind() === 'PRELIMS'
+        ? rawOptions.filter((option): option is string => typeof option === 'string')
+        : [],
+      optionsHi: this.kind() === 'PRELIMS' && Array.isArray(row['optionsHi'])
         ? row['optionsHi'].filter((option): option is string => typeof option === 'string')
         : [],
-      correct: typeof row['correct'] === 'string' || typeof row['correct'] === 'number'
+      correct: this.kind() === 'PRELIMS' && (typeof row['correct'] === 'string' || typeof row['correct'] === 'number')
         ? String(row['correct'])
         : '',
       subject: typeof row['subject'] === 'string' ? row['subject'] : base.subject,
@@ -1489,12 +1558,52 @@ export class QuestionBankSuitePageComponent {
   testPickerQuestions(): QbankQuestion[] {
     const selected = new Set(this.testDraft?.questionIds || []);
     const seriesContext = this.testSeriesContext();
+    const query = this.testPickerSearch.trim().toLowerCase();
     return this.store.questions().filter(question =>
       question.kind === this.kind() &&
       this.matchesPickerScope(question) &&
       (selected.has(question.id) ||
-        (!question.deleted && (!seriesContext || question.exam === this.testDraft?.exam)))
+        (!question.deleted && (!seriesContext || question.exam === this.testDraft?.exam))) &&
+      (!this.testPickerExamFilter || question.exam === this.testPickerExamFilter) &&
+      (!this.testPickerSubjectFilter || question.subject === this.testPickerSubjectFilter) &&
+      (!this.testPickerPaperFilter || question.paper === this.testPickerPaperFilter) &&
+      (!this.testPickerTagFilter || question.tags?.includes(this.testPickerTagFilter)) &&
+      (!query || [
+        question.en,
+        question.hi || '',
+        question.exam || '',
+        question.subject || '',
+        question.paper || '',
+        question.topic || '',
+        ...(question.tags || [])
+      ].join(' ').replace(/<[^>]*>/g, ' ').toLowerCase().includes(query))
+    ).sort((left, right) =>
+      Number(selected.has(right.id)) - Number(selected.has(left.id))
     );
+  }
+
+  testPickerFilterValues(field: 'exam' | 'subject' | 'paper' | 'tag'): string[] {
+    const values = new Set<string>();
+    for (const question of this.store.questions()) {
+      if (question.kind !== this.kind() || !this.matchesPickerScope(question)) continue;
+      if (field === 'tag') {
+        for (const tag of question.tags || []) {
+          if (tag.trim()) values.add(tag.trim());
+        }
+      } else {
+        const value = question[field];
+        if (typeof value === 'string' && value.trim()) values.add(value.trim());
+      }
+    }
+    return [...values].sort((left, right) => left.localeCompare(right));
+  }
+
+  clearTestPickerFilters(): void {
+    this.testPickerSearch = '';
+    this.testPickerExamFilter = '';
+    this.testPickerSubjectFilter = '';
+    this.testPickerPaperFilter = '';
+    this.testPickerTagFilter = '';
   }
 
   questionTitle(id: string): string {

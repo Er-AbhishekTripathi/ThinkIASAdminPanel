@@ -354,6 +354,28 @@
         </mat-card>
       </a>
 
+      <a class="stat-card-link" routerLink="/question-bank-suite/prelims/test-series" aria-label="View active Prelims test series">
+        <mat-card class="stat-card stat-card-prelims-series">
+          <div class="stat-card-topline">
+            <div class="stat-icon" aria-hidden="true"><mat-icon>library_books</mat-icon></div>
+            <span class="stat-label">Prelims Test Series</span>
+            <mat-icon class="stat-arrow" aria-hidden="true">arrow_forward</mat-icon>
+          </div>
+          <div class="stat-value-row"><h2>{{ prelimsTestSeriesCount() }}</h2><span class="stat-description">Active series</span></div>
+        </mat-card>
+      </a>
+
+      <a class="stat-card-link" routerLink="/question-bank-suite/mains/test-series" aria-label="View active Mains test series">
+        <mat-card class="stat-card stat-card-mains-series">
+          <div class="stat-card-topline">
+            <div class="stat-icon" aria-hidden="true"><mat-icon>collections_bookmark</mat-icon></div>
+            <span class="stat-label">Mains Test Series</span>
+            <mat-icon class="stat-arrow" aria-hidden="true">arrow_forward</mat-icon>
+          </div>
+          <div class="stat-value-row"><h2>{{ mainsTestSeriesCount() }}</h2><span class="stat-description">Active series</span></div>
+        </mat-card>
+      </a>
+
       <a class="stat-card-link" routerLink="/support-tickets" aria-label="Open support requests">
         <mat-card class="stat-card stat-card-support">
           <div class="stat-card-topline">

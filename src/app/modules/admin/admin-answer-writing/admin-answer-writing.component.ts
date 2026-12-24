@@ -26,6 +26,7 @@ import { AnswerWritingService, AnswerWriting } from '../../../shared/services/an
 import { MainsQuestion, MainsQuestionService } from '../../../shared/services/mains-question.service';
 import { FormsModule } from '@angular/forms';
 import { LanguageService } from '../../../shared/i18n/language.service';
+import { ActivatedRoute } from '@angular/router';
 
 // ============================================
 // VALIDATORS
@@ -93,6 +94,9 @@ interface ModelAnswerData {
   styleUrls: ['./admin-answer-writing.component.css']
 })
 export class AdminAnswerWritingComponent implements OnInit, OnDestroy {
+  private route = inject(ActivatedRoute);
+  essayMode = false;
+  essayCategory: 'mains' | 'essay' = 'mains';
   // ============================================
   // VIEW CHILDREN
   // ============================================
@@ -195,6 +199,10 @@ export class AdminAnswerWritingComponent implements OnInit, OnDestroy {
   // LIFECYCLE HOOKS
   // ============================================
   ngOnInit() {
+    this.route.data.subscribe(data => {
+      this.essayMode = data['section'] === 'essay';
+      this.essayCategory = this.essayMode ? 'essay' : 'mains';
+    });
     this.loadExercises();
     this.setupSearchFilter();
     this.loadMainsQuestionBank();
@@ -271,7 +279,8 @@ export class AdminAnswerWritingComponent implements OnInit, OnDestroy {
       params.search,
       params.status,
       params.fromDate,
-      params.toDate
+      params.toDate,
+      this.essayCategory
     ).subscribe({
       next: (response) => {
         this.exercises.set(response.data);
@@ -593,6 +602,7 @@ export class AdminAnswerWritingComponent implements OnInit, OnDestroy {
       startDateTime: new Date(formValue.startDateTime).toISOString(),
       endDateTime: new Date(formValue.endDateTime).toISOString(),
       order: formValue.order || 0,
+      category: this.essayCategory,
       isActive: formValue.isActive
     };
 

@@ -29,6 +29,7 @@ import { MatCheckboxModule } from '@angular/material/checkbox';
 import { debounceTime, distinctUntilChanged, Subject, takeUntil } from 'rxjs';
 
 import { FormsModule } from '@angular/forms';
+import { ActivatedRoute } from '@angular/router';
 import { LiveTestService } from '../../../shared/services/live-test.service';
 import { ConfirmDialogService } from '../../../shared/services/confirm-dialog.service';
 import { ReopenExamDialogComponent } from '../../tests/reopen-exam-dialog/reopen-exam-dialog.component';
@@ -133,6 +134,9 @@ const meetLinkValidator = (control: AbstractControl): ValidationErrors | null =>
 })
 export class AdminLiveTestComponent implements OnInit, OnDestroy {
   private http = inject(HttpClient);
+  private route = inject(ActivatedRoute);
+  essayMode = false;
+  essaySubject = '';
   readonly language = inject(LanguageService);
   openSubmissionFile(submissionId: string) { this.dialog.open(SubmissionPdfComponent, {data:{submissionId},width:'95vw',maxWidth:'1100px'}); }
   submissions: any[] = [];
@@ -219,6 +223,10 @@ export class AdminLiveTestComponent implements OnInit, OnDestroy {
   // LIFECYCLE HOOKS
   // ============================================
   ngOnInit() {
+    this.route.data.subscribe(data => {
+      this.essayMode = data['section'] === 'essay';
+      this.essaySubject = typeof data['subject'] === 'string' ? data['subject'] : '';
+    });
     this.loadTests();
     this.setupSearchFilter();
   }
@@ -317,7 +325,10 @@ export class AdminLiveTestComponent implements OnInit, OnDestroy {
     this.liveTestService.getAllLiveTests(params).subscribe({
       next: (response) => {
         if (response.success) {
-          this.tests.set(response.data);
+          const tests = this.essayMode
+            ? response.data.filter(test => test.subject === 'Essay Paper')
+            : response.data;
+          this.tests.set(tests);
         }
         this.loading.set(false);
       },
@@ -403,7 +414,7 @@ export class AdminLiveTestComponent implements OnInit, OnDestroy {
       title: '',
       titleHi: '',
       type: 'Full-Length',
-      subject: 'GS Paper I',
+      subject: this.essayMode ? 'Essay Paper' : 'GS Paper I',
       description: '',
       descriptionHi: '',
       questionPaperPDF: '',

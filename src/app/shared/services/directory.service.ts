@@ -34,7 +34,7 @@ export class DirectoryService {
   }
 
   // Create folder
-  createFolder(name: string, parentId: string | null = null, section: 'pre' | 'mains' = 'pre'): Observable<DirectoryResponse> {
+  createFolder(name: string, parentId: string | null = null, section: 'pre' | 'mains' | 'essay' = 'pre'): Observable<DirectoryResponse> {
     const request: CreateFolderRequest = { name, parentId, section };
     return this.http.post<DirectoryResponse>(`${this.apiUrl}/folders`, request, {
       headers: this.getHeaders()
@@ -42,7 +42,7 @@ export class DirectoryService {
   }
 
   // Create file (with link)
-  createFile(name: string, parentId: string | null, fileLink: string, description: string = '', section: 'pre' | 'mains' = 'pre'): Observable<DirectoryResponse> {
+  createFile(name: string, parentId: string | null, fileLink: string, description: string = '', section: 'pre' | 'mains' | 'essay' = 'pre'): Observable<DirectoryResponse> {
     const request: CreateFileRequest = { name, parentId, fileLink, description, section };
     return this.http.post<DirectoryResponse>(`${this.apiUrl}/files`, request, {
       headers: this.getHeaders()
@@ -58,7 +58,7 @@ export class DirectoryService {
   }
 
   // Get directory tree
-  getDirectoryTree(parentId?: string | null, section: 'pre' | 'mains' = 'pre'): Observable<DirectoryTreeResponse> {
+  getDirectoryTree(parentId?: string | null, section: 'pre' | 'mains' | 'essay' = 'pre'): Observable<DirectoryTreeResponse> {
     let params = new HttpParams().set('section', section);
     if (parentId) {
       params = params.set('parentId', parentId);

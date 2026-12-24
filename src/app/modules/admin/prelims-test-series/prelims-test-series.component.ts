@@ -91,7 +91,10 @@ export class PrelimsTestSeriesComponent implements OnInit {
 
   // Search and filter
   searchTerm = '';
-  statusFilter = 'all';
+  statusFilter = 'active';
+  examFilter = '';
+  subjectFilter = '';
+  optionalFilter = '';
 
   // Pagination
   currentPage = 1;
@@ -101,6 +104,10 @@ export class PrelimsTestSeriesComponent implements OnInit {
   // Form
   testSeriesForm!: FormGroup;
   seriesQuestionSearch = '';
+  seriesQuestionExamFilter = '';
+  seriesQuestionSubjectFilter = '';
+  seriesQuestionPaperFilter = '';
+  seriesQuestionTagFilter = '';
   selectedSeriesQuestionIds: string[] = [];
   readonly questionUsage = computed(() => {
     const usage = new Map<string, string[]>();
@@ -190,9 +197,8 @@ export class PrelimsTestSeriesComponent implements OnInit {
       params.search = this.searchTerm;
     }
 
-    if (this.statusFilter !== 'all') {
-      params.isActive = this.statusFilter === 'active';
-    }
+    if (this.statusFilter === 'active') params.isActive = true;
+    if (this.statusFilter === 'inactive') params.isActive = false;
 
     this.prelimsTSService.getAllTestSeries(params).subscribe({
       next: (response) => {
@@ -222,12 +228,56 @@ export class PrelimsTestSeriesComponent implements OnInit {
       );
     }
     
-    if (this.statusFilter !== 'all') {
-      const isActive = this.statusFilter === 'active';
-      filtered = filtered.filter(series => series.isActive === isActive);
+    if (this.statusFilter === 'active') {
+      filtered = filtered.filter(series => series.isActive && !this.isSeriesCompleted(series));
+    } else if (this.statusFilter === 'inactive') {
+      filtered = filtered.filter(series => !series.isActive && !this.isSeriesCompleted(series));
+    } else if (this.statusFilter === 'closed') {
+      filtered = filtered.filter(series => this.isSeriesCompleted(series));
+    }
+
+    if (this.examFilter) {
+      filtered = filtered.filter(series =>
+        (series.testDates || []).some(testDate => testDate.exam?.exam === this.examFilter)
+      );
+    }
+    if (this.subjectFilter) {
+      filtered = filtered.filter(series =>
+        (series as any).subject === this.subjectFilter ||
+        (series.testDates || []).some(testDate => testDate.exam?.subject === this.subjectFilter)
+      );
+    }
+    if (this.optionalFilter) {
+      filtered = filtered.filter(series =>
+        (series as any).optionalSubject === this.optionalFilter ||
+        (series.testDates || []).some(testDate => testDate.exam?.optionalSubject === this.optionalFilter)
+      );
     }
     
     this.filteredTestSeries.set(filtered);
+  }
+
+  seriesFilterValues(field: 'exam' | 'subject' | 'optional'): string[] {
+    const values = new Set<string>();
+    for (const series of this.testSeries()) {
+      const key = field === 'optional' ? 'optionalSubject' : field;
+      const directValue = (series as any)[key];
+      if (typeof directValue === 'string' && directValue.trim()) values.add(directValue.trim());
+      for (const testDate of series.testDates || []) {
+        const value = testDate.exam?.[field === 'exam' ? 'exam' : field === 'subject' ? 'subject' : 'optionalSubject'];
+        if (typeof value === 'string' && value.trim()) values.add(value.trim());
+      }
+    }
+    return [...values].sort((left, right) => left.localeCompare(right));
+  }
+
+  clearSeriesFilters(): void {
+    this.searchTerm = '';
+    this.statusFilter = 'active';
+    this.examFilter = '';
+    this.subjectFilter = '';
+    this.optionalFilter = '';
+    this.filterTestSeries();
   }
 
   // Form Actions
@@ -318,6 +368,10 @@ export class PrelimsTestSeriesComponent implements OnInit {
       this.testDatesArray.removeAt(0);
     }
     this.seriesQuestionSearch = '';
+    this.seriesQuestionExamFilter = '';
+    this.seriesQuestionSubjectFilter = '';
+    this.seriesQuestionPaperFilter = '';
+    this.seriesQuestionTagFilter = '';
     this.selectedSeriesQuestionIds = [];
   }
 
@@ -560,6 +614,10 @@ export class PrelimsTestSeriesComponent implements OnInit {
     const query = this.seriesQuestionSearch.trim().toLowerCase();
     return this.questionBank.questions()
       .filter(question => question.kind === 'PRELIMS')
+      .filter(question => !this.seriesQuestionExamFilter || question.exam === this.seriesQuestionExamFilter)
+      .filter(question => !this.seriesQuestionSubjectFilter || question.subject === this.seriesQuestionSubjectFilter)
+      .filter(question => !this.seriesQuestionPaperFilter || question.paper === this.seriesQuestionPaperFilter)
+      .filter(question => !this.seriesQuestionTagFilter || question.tags?.includes(this.seriesQuestionTagFilter))
       .filter(question => {
         if (!query) return true;
         const searchableText = [
@@ -574,6 +632,30 @@ export class PrelimsTestSeriesComponent implements OnInit {
         return searchableText.includes(query);
       })
       .sort((left, right) => Number(this.isSeriesQuestionSelected(right.id)) - Number(this.isSeriesQuestionSelected(left.id)));
+  }
+
+  seriesQuestionFilterValues(field: 'exam' | 'subject' | 'paper' | 'tag'): string[] {
+    const values = new Set<string>();
+    for (const question of this.questionBank.questions()) {
+      if (question.kind !== 'PRELIMS' || question.deleted) continue;
+      if (field === 'tag') {
+        for (const tag of question.tags || []) {
+          if (tag.trim()) values.add(tag.trim());
+        }
+      } else {
+        const value = question[field];
+        if (typeof value === 'string' && value.trim()) values.add(value.trim());
+      }
+    }
+    return [...values].sort((left, right) => left.localeCompare(right));
+  }
+
+  clearSeriesQuestionFilters(): void {
+    this.seriesQuestionSearch = '';
+    this.seriesQuestionExamFilter = '';
+    this.seriesQuestionSubjectFilter = '';
+    this.seriesQuestionPaperFilter = '';
+    this.seriesQuestionTagFilter = '';
   }
 
   isSeriesQuestionSelected(questionId: string): boolean {
@@ -591,8 +673,8 @@ export class PrelimsTestSeriesComponent implements OnInit {
     }
   }
 
-  private showQuestionUsage(question: QbankQuestion): void {
-    const usages = this.usedInTests(question);
+  showQuestionUsage(question: QbankQuestion): void {
+    const usages = this.allQuestionUsages(question);
     if (!usages.length) return;
 
     this.dialog.open(QuestionUsageInfoDialogComponent, {
@@ -617,6 +699,18 @@ export class PrelimsTestSeriesComponent implements OnInit {
 
   usedInTests(question: QbankQuestion): string[] {
     return this.questionUsage().get(question.id) || [];
+  }
+
+  allQuestionUsages(question: QbankQuestion): string[] {
+    const usages: string[] = [];
+    for (const exam of this.usedInExams(question)) {
+      const label = `Used in ${exam}`;
+      if (!usages.includes(label)) usages.push(label);
+    }
+    for (const test of this.usedInTests(question)) {
+      if (!usages.includes(test)) usages.push(test);
+    }
+    return usages;
   }
 
   private saveSharedQuestions(series: PrelimsTestSeries): void {

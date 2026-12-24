@@ -185,8 +185,29 @@
     </ng-template>
 
     <section class="panel">
-      <div class="toolbar question-toolbar">
+      <div class="toolbar test-toolbar question-toolbar">
         <input class="search" name="questionSearch" [(ngModel)]="questionSearch" placeholder="Search questions, exam, subject or tag">
+        <select name="questionExamFilter" [(ngModel)]="questionExamFilter">
+          <option value="">All exams</option>
+          <option *ngFor="let exam of questionFilterValues('exam')" [value]="exam">{{ exam }}</option>
+        </select>
+        <select name="questionSubjectFilter" [(ngModel)]="questionSubjectFilter">
+          <option value="">All subjects</option>
+          <option *ngFor="let subject of questionFilterValues('subject')" [value]="subject">{{ subject }}</option>
+        </select>
+        <select name="questionPaperFilter" [(ngModel)]="questionPaperFilter">
+          <option value="">All papers</option>
+          <option *ngFor="let paper of questionFilterValues('paper')" [value]="paper">{{ paper }}</option>
+        </select>
+        <select name="questionTagFilter" [(ngModel)]="questionTagFilter">
+          <option value="">All tags</option>
+          <option *ngFor="let tag of questionFilterValues('tag')" [value]="tag">{{ tag }}</option>
+        </select>
+        <button type="button" class="button small"
+                (click)="clearQuestionFilters()"
+                [disabled]="!questionSearch && !questionExamFilter && !questionSubjectFilter && !questionPaperFilter && !questionTagFilter">
+          Clear
+        </button>
         <a class="button" [routerLink]="['/question-bank-suite', kind().toLowerCase(), 'import']">Import questions</a>
       </div>
       <div class="question-selection-toolbar" *ngIf="questionsForKind().length">
@@ -213,31 +234,16 @@
               <span class="badge muted">{{ question.subject || 'No subject' }}</span>
               <div class="tag-list" *ngIf="question.tags?.length"><span *ngFor="let tag of question.tags" [class.highlighted]="isHighlightedTag(tag)">#{{ tag }}</span></div>
               <span class="badge muted" *ngIf="question.paper">{{ question.paper }}</span>
-              <ng-container *ngIf="usedInTests(question) as usedTests">
-                <span
-                  class="badge used-in"
-                  *ngIf="usedTests.length"
-                  [attr.title]="usedTests.join(', ')"
-                  [attr.aria-label]="usedTests.join(', ')">
-                  {{ usedTests[0] }}<span class="used-in-count" *ngIf="usedTests.length > 1">+{{ usedTests.length - 1 }}</span>
-                </span>
-              </ng-container>
-              <ng-container *ngIf="usedInExams(question) as usedExams">
-                <span
-                  class="badge used-in"
-                  *ngIf="usedExams.length"
-                  [attr.title]="usedExams.length > 1 ? 'Also used in: ' + usedExams.slice(1).join(', ') : null"
-                  [attr.aria-label]="'Used in ' + usedExams.join(', ')">
-                  Used in {{ usedExams[0] }}<span class="used-in-count" *ngIf="usedExams.length > 1">+{{ usedExams.length - 1 }}</span>
-                </span>
-              </ng-container>
-              <ng-container *ngIf="usedInTests(question) as usedTests">
-                <span
-                  class="badge used-in"
-                  *ngIf="usedTests.length"
-                  [attr.title]="usedTests.join(', ')"
-                  [attr.aria-label]="usedTests.join(', ')">
-                  {{ usedTests[0] }}<span class="used-in-count" *ngIf="usedTests.length > 1">+{{ usedTests.length - 1 }}</span>
+              <ng-container *ngIf="allQuestionUsages(question) as usages">
+                <span class="usage-preview" *ngIf="usages.length">
+                  <span class="badge used-in usage-preview-first" [attr.title]="usages.join(', ')">{{ usages[0] }}</span>
+                  <button type="button"
+                          class="usage-more-button"
+                          *ngIf="usages.length > 1"
+                          (click)="showQuestionUsage(question); $event.stopPropagation()"
+                          [attr.aria-label]="'Show all ' + usages.length + ' usages'">
+                    +{{ usages.length - 1 }} more
+                  </button>
                 </span>
               </ng-container>
             </div>
@@ -249,7 +255,7 @@
             </div>
           </div>
           <div class="row-actions">
-            <button type="button" class="button small" (click)="beginQuestion(question)">Edit</button>
+            <button type="button" class="button small edit-button" (click)="beginQuestion(question)">Edit</button>
             <button type="button" class="button small danger" (click)="deleteQuestion(question)">Delete</button>
           </div>
         </article>
@@ -266,6 +272,48 @@
         <button type="button" class="button primary" (click)="createTest()">Create test</button>
       </div>
     </div>
+    <section class="essay-management-grid" *ngIf="isEssaySection()" aria-label="Essay management sections">
+      <a class="essay-management-card active" [routerLink]="['/question-bank-suite', 'mains', 'essay', 'main-test']">
+        <span class="essay-card-icon"><mat-icon>quiz</mat-icon></span>
+        <span class="essay-card-copy">
+          <strong>Main Test</strong>
+          <small>Create and manage Essay tests</small>
+        </span>
+        <mat-icon class="essay-card-arrow">arrow_forward</mat-icon>
+      </a>
+      <a class="essay-management-card" [routerLink]="['/question-bank-suite', 'mains', 'essay', 'answer-writing']">
+        <span class="essay-card-icon"><mat-icon>description</mat-icon></span>
+        <span class="essay-card-copy">
+          <strong>Answer Writing</strong>
+          <small>Manage Essay answer exercises</small>
+        </span>
+        <mat-icon class="essay-card-arrow">arrow_forward</mat-icon>
+      </a>
+      <a class="essay-management-card" [routerLink]="['/question-bank-suite', 'mains', 'essay', 'study-materials']">
+        <span class="essay-card-icon"><mat-icon>library_books</mat-icon></span>
+        <span class="essay-card-copy">
+          <strong>Study Materials</strong>
+          <small>Manage Mains Essay study resources</small>
+        </span>
+        <mat-icon class="essay-card-arrow">arrow_forward</mat-icon>
+      </a>
+      <a class="essay-management-card" [routerLink]="['/question-bank-suite', 'mains', 'essay', 'mentorship-sessions']">
+        <span class="essay-card-icon"><mat-icon>groups</mat-icon></span>
+        <span class="essay-card-copy">
+          <strong>Mentorship Sessions</strong>
+          <small>Schedule Essay mentorship sessions</small>
+        </span>
+        <mat-icon class="essay-card-arrow">arrow_forward</mat-icon>
+      </a>
+      <a class="essay-management-card" [routerLink]="['/question-bank-suite', 'mains', 'essay', 'live-test']">
+        <span class="essay-card-icon"><mat-icon>live_tv</mat-icon></span>
+        <span class="essay-card-copy">
+          <strong>Live Test</strong>
+          <small>Manage live Essay tests</small>
+        </span>
+        <mat-icon class="essay-card-arrow">arrow_forward</mat-icon>
+      </a>
+    </section>
     <section class="panel">
       <div class="toolbar test-toolbar">
         <input class="search" name="testSearch" [(ngModel)]="testSearch" placeholder="Search tests">
@@ -325,9 +373,9 @@
           </div>
 
           <footer class="test-card-actions" *ngIf="test.status !== 'completed'">
-            <button type="button" class="button small" (click)="editTest(test)"><mat-icon>edit</mat-icon>Edit/View</button>
+            <button type="button" class="button small edit-button" (click)="editTest(test)"><mat-icon>edit</mat-icon>Edit/View</button>
             <button type="button" class="button small danger" *ngIf="test.status !== 'completed'" (click)="deleteTest(test)"><mat-icon>delete</mat-icon>Delete</button>
-            <button type="button" class="button small" (click)="reopenTestForStudent(test)" [disabled]="reopeningTestId() === test.id">
+            <button type="button" class="button small reopen-button" (click)="reopenTestForStudent(test)" [disabled]="reopeningTestId() === test.id">
               <mat-icon>lock_open</mat-icon>{{ reopeningTestId() === test.id ? 'Reopening…' : 'Reopen for student' }}
             </button>
             <button type="button" class="button small" (click)="duplicateTest(test)"><mat-icon>content_copy</mat-icon>Duplicate</button>
@@ -405,6 +453,46 @@
               <span class="selected-count">{{ testDraft.questionIds.length }} selected</span>
             </div>
           </div>
+          <div class="picker-filter-bar">
+            <label class="picker-filter-search">
+              <span>Search</span>
+              <input type="search" [(ngModel)]="testPickerSearch" name="testPickerSearch"
+                     placeholder="Question text, exam, subject, paper or tag">
+            </label>
+            <label class="picker-filter-field">
+              <span>Exam</span>
+              <select [(ngModel)]="testPickerExamFilter" name="testPickerExamFilter">
+                <option value="">All exams</option>
+                <option *ngFor="let exam of testPickerFilterValues('exam')" [value]="exam">{{ exam }}</option>
+              </select>
+            </label>
+            <label class="picker-filter-field">
+              <span>Subject</span>
+              <select [(ngModel)]="testPickerSubjectFilter" name="testPickerSubjectFilter">
+                <option value="">All subjects</option>
+                <option *ngFor="let subject of testPickerFilterValues('subject')" [value]="subject">{{ subject }}</option>
+              </select>
+            </label>
+            <label class="picker-filter-field">
+              <span>Paper</span>
+              <select [(ngModel)]="testPickerPaperFilter" name="testPickerPaperFilter">
+                <option value="">All papers</option>
+                <option *ngFor="let paper of testPickerFilterValues('paper')" [value]="paper">{{ paper }}</option>
+              </select>
+            </label>
+            <label class="picker-filter-field">
+              <span>Tag</span>
+              <select [(ngModel)]="testPickerTagFilter" name="testPickerTagFilter">
+                <option value="">All tags</option>
+                <option *ngFor="let tag of testPickerFilterValues('tag')" [value]="tag">{{ tag }}</option>
+              </select>
+            </label>
+            <button type="button" class="picker-clear-button"
+                    (click)="clearTestPickerFilters()"
+                    [disabled]="!testPickerSearch && !testPickerExamFilter && !testPickerSubjectFilter && !testPickerPaperFilter && !testPickerTagFilter">
+              Clear
+            </button>
+          </div>
           <div class="picker-list" *ngIf="testPickerQuestions().length; else noPickerQuestions">
             <label
               class="picker-row"
@@ -416,20 +504,16 @@
                 <span class="badge muted">{{ question.subject || 'No subject' }}</span>
                 <div class="tag-list" *ngIf="question.tags?.length"><span *ngFor="let tag of question.tags" [class.highlighted]="isHighlightedTag(tag)">#{{ tag }}</span></div>
                 <span class="badge muted" *ngIf="question.paper">{{ question.paper }}</span>
-                <ng-container *ngIf="usedInExams(question) as usedExams">
-                  <span
-                    class="badge used-in"
-                    *ngFor="let exam of usedExams"
-                    [attr.title]="'Used in ' + exam">
-                    Used in {{ exam }}
-                  </span>
-                </ng-container>
-                <ng-container *ngIf="usedInTests(question) as usedTests">
-                  <span
-                    class="badge used-in"
-                    *ngFor="let testName of usedTests"
-                    [attr.title]="testName">
-                    {{ testName }}
+                <ng-container *ngIf="allQuestionUsages(question) as usages">
+                  <span class="usage-preview" *ngIf="usages.length">
+                    <span class="badge used-in usage-preview-first" [attr.title]="usages.join(', ')">{{ usages[0] }}</span>
+                    <button type="button"
+                            class="usage-more-button"
+                            *ngIf="usages.length > 1"
+                            (click)="showQuestionUsage(question); $event.stopPropagation()"
+                            [attr.aria-label]="'Show all ' + usages.length + ' usages'">
+                      +{{ usages.length - 1 }} more
+                    </button>
                   </span>
                 </ng-container>
               </div>
@@ -464,7 +548,10 @@
   <section class="page" *ngIf="page() === 'import'">
     <div class="page-title"><div><h2>Import {{ kindLabel(kind()) }} Questions</h2><p>Import questions into the existing QBank state.</p></div></div>
     <section class="panel import-panel">
-      <div class="info-box">Upload bilingual DOCX/TXT files or JSON. Text questions should start with Q1., Q2., or bold Markdown markers such as **Q1.** English and Hindi questions with matching numbers are paired.</div>
+      <div class="info-box">
+        Upload bilingual DOCX/TXT files or JSON. Text questions should start with Q1., Q2., or bold Markdown markers such as **Q1.** English and Hindi questions with matching numbers are paired.
+        <ng-container *ngIf="kind() === 'MAINS'"> Mains questions are imported without MCQ options or a correct answer.</ng-container>
+      </div>
       <div class="action-row template-links" *ngIf="kind() === 'PRELIMS'; else mainsTemplates">
         <a class="button" href="/EnglishQuestionTemplate.docx" download>English DOCX template</a>
         <a class="button" href="/HindiQuestionTemplate.docx" download>Hindi DOCX template</a>
@@ -473,8 +560,18 @@
       <label class="field"><span>JSON question file</span><input type="file" accept=".json,application/json" (change)="readImportFile($event, 'json')"></label>
       <label class="field"><span>English DOCX / TXT / MD</span><input type="file" accept=".docx,.txt,.md" (change)="readImportFile($event, 'en')"></label>
       <label class="field"><span>Hindi DOCX / TXT / MD</span><input type="file" accept=".docx,.txt,.md" (change)="readImportFile($event, 'hi')"></label>
-      <label class="field"><span>Or paste JSON</span><textarea rows="8" name="importText" [(ngModel)]="importText" placeholder='[{"en":"Question text","options":["A","B","C","D"],"correct":"A","subject":"Polity"}]'></textarea></label>
-      <label class="field"><span>Or paste English question text</span><textarea rows="8" name="englishImportText" [(ngModel)]="englishImportText" placeholder="Q1. Question text&#10;(a) Option A&#10;(b) Option B&#10;Answer: A"></textarea></label>
+      <label class="field"><span>Or paste JSON</span>
+        <textarea *ngIf="kind() === 'MAINS'" rows="8" name="importText" [(ngModel)]="importText"
+                  placeholder="[Mains JSON question object array]"></textarea>
+        <textarea *ngIf="kind() !== 'MAINS'" rows="8" name="importText" [(ngModel)]="importText"
+                  placeholder='[{"en":"Question text","options":["A","B","C","D"],"correct":"A","subject":"Polity"}]'></textarea>
+      </label>
+      <label class="field"><span>Or paste English question text</span>
+        <textarea *ngIf="kind() === 'MAINS'" rows="8" name="englishImportText" [(ngModel)]="englishImportText"
+                  placeholder="Q1. Question text&#10;Marks: 10&#10;Subject: Polity"></textarea>
+        <textarea *ngIf="kind() !== 'MAINS'" rows="8" name="englishImportText" [(ngModel)]="englishImportText"
+                  placeholder="Q1. Question text&#10;(a) Option A&#10;(b) Option B&#10;Answer: A"></textarea>
+      </label>
       <label class="field"><span>Or paste Hindi question text</span><textarea rows="8" name="hindiImportText" [(ngModel)]="hindiImportText"></textarea></label>
       <p class="notice success" *ngIf="importMessage">{{ importMessage }}</p>
       <p class="notice error" role="alert" *ngIf="importError">{{ importError }}</p>
@@ -492,7 +589,7 @@
     <section class="panel" *ngIf="importHistoryForKind().length">
       <h3>Import history</h3>
       <div class="master-row" *ngFor="let record of importHistoryForKind()">
-        <span>{{ record['count'] || 0 }} question(s)<small>{{ importDate(record) }}</small></span>
+        <span>{{ record['count'] || 0 }} question(s)<small>{{ importRecordDescription(record) }}</small></span>
         <button type="button" class="button small danger" [disabled]="record['undone'] === true || !record['questionIds']" (click)="undoImport(record)">Undo import</button>
       </div>
     </section>

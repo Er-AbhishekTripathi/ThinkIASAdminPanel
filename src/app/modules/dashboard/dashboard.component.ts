@@ -41,6 +41,8 @@ export class DashboardComponent implements OnInit, OnDestroy, AfterViewChecked {
   completedTestsCount = signal<number>(0);
   prelimsTestsCount = signal<number>(0);
   mainsTestsCount = signal<number>(0);
+  prelimsTestSeriesCount = signal<number>(0);
+  mainsTestSeriesCount = signal<number>(0);
   prelimsQuestionBankCount = signal<number>(0);
   mainsQuestionBankCount = signal<number>(0);
   newSupportRequestsCount = signal<number>(0);
@@ -164,6 +166,8 @@ export class DashboardComponent implements OnInit, OnDestroy, AfterViewChecked {
         this.totalResultsCount.set(stats.totalResults);
         this.prelimsTestsCount.set(optionalCount(stats.prelimsTests));
         this.mainsTestsCount.set(optionalCount(stats.mainsTests));
+        this.prelimsTestSeriesCount.set(optionalCount(stats.prelimsTestSeries));
+        this.mainsTestSeriesCount.set(optionalCount(stats.mainsTestSeries));
         this.prelimsQuestionBankCount.set(optionalCount(stats.prelimsQuestions ?? stats.totalQuestions));
         this.mainsQuestionBankCount.set(optionalCount(stats.mainsQuestions));
         this.newSupportRequestsCount.set(optionalCount(stats.newSupportRequests));

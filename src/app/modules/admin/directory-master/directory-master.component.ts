@@ -51,13 +51,15 @@ export class DirectoryMasterComponent implements OnInit {
   // Messages
   errorMessage = '';
   successMessage = '';
-  section: 'pre' | 'mains' = 'pre';
+  section: 'pre' | 'mains' | 'essay' = 'pre';
   
   constructor(private directoryService: DirectoryService, private route: ActivatedRoute) {}
   
   ngOnInit() {
     this.route.data.subscribe((data) => {
-      this.section = data['section'] === 'mains' ? 'mains' : 'pre';
+      this.section = data['section'] === 'essay'
+        ? 'essay'
+        : data['section'] === 'mains' ? 'mains' : 'pre';
       this.currentItem = null;
       this.navigationHistory = [];
       this.loadDirectoryTree();

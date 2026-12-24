@@ -38,7 +38,7 @@ export class MeetingAdminComponent implements OnInit {
     meetingLink: '',
     audience: 'pre'
   };
-  audience: 'pre' | 'mains' = 'pre';
+  audience: 'pre' | 'mains' | 'essay' = 'pre';
 
   editMeeting: UpdateMeetingRequest = {};
   editHistoryMeeting: UpdateMeetingRequest = {};
@@ -54,7 +54,9 @@ export class MeetingAdminComponent implements OnInit {
   
   ngOnInit() {
     this.route.data.subscribe((data) => {
-      this.audience = data['audience'] === 'mains' ? 'mains' : 'pre';
+      this.audience = data['audience'] === 'essay'
+        ? 'essay'
+        : data['audience'] === 'mains' ? 'mains' : 'pre';
       this.newMeeting.audience = this.audience;
       this.loadMeetings();
     });

@@ -15,7 +15,7 @@ export interface QuestionUsageInfoDialogData {
   template: `
     <section class="usage-dialog">
       <header class="dialog-header">
-        <div class="header-icon"><mat-icon>fact_check</mat-icon></div>
+        <div class="header-icon"><mat-icon>quiz</mat-icon></div>
         <div class="header-copy">
           <span class="eyebrow">QUESTION BANK</span>
           <h2 id="question-usage-title" class="dialog-title">Question usage</h2>
@@ -35,13 +35,16 @@ export interface QuestionUsageInfoDialogData {
         </div>
 
         <ul class="usage-list">
-          <li *ngFor="let usage of data.usages" class="usage-row" [class.series]="isSeriesUsage(usage)">
+          <li *ngFor="let usage of data.usages"
+              class="usage-row"
+              [class.exam]="isExamUsage(usage)"
+              [class.series]="isSeriesUsage(usage)">
             <span class="usage-icon">
-              <mat-icon>{{ isSeriesUsage(usage) ? 'library_books' : 'quiz' }}</mat-icon>
+              <mat-icon>{{ usageIcon(usage) }}</mat-icon>
             </span>
             <span class="usage-copy">
               <span class="usage-type">
-                {{ isSeriesUsage(usage) ? 'Test Series' : 'Manage Test' }}
+                {{ usageType(usage) }}
                 <span class="draft-label" *ngIf="isDraftUsage(usage)">DRAFT</span>
               </span>
               <strong>{{ usageName(usage) }}</strong>
@@ -52,7 +55,7 @@ export interface QuestionUsageInfoDialogData {
 
       <footer class="dialog-footer">
         <span>This is for your information only. You can continue adding the question.</span>
-        <button mat-flat-button color="primary" type="button" mat-dialog-close>Understood</button>
+        <button mat-flat-button color="primary" type="button" mat-dialog-close>Close</button>
       </footer>
     </section>
   `,
@@ -74,8 +77,10 @@ export interface QuestionUsageInfoDialogData {
     .usage-summary span{color:#687989;font-size:12px;line-height:1.45}
     .usage-list{display:grid;gap:7px;margin:0;padding:0;list-style:none}
     .usage-row{display:flex;align-items:center;gap:10px;min-width:0;padding:6px 10px;border:1px solid #e4eaf0;border-radius:9px;background:#fbfcfe}
+    .usage-row.exam{border-color:#dce7f4;background:#f7faff}
     .usage-row.series{border-color:#dbe9e5;background:#f7fbf9}
     .usage-icon{display:grid;width:28px;height:28px;flex:0 0 28px;place-items:center;border-radius:7px;background:#e8eefb;color:#4b61a0}
+    .usage-row.exam .usage-icon{background:#e7eff9;color:#315e91}
     .usage-row.series .usage-icon{background:#e5f2ed;color:#32745d}
     .usage-icon mat-icon{width:17px;height:17px;font-size:17px}
     .usage-copy{display:grid;min-width:0;gap:3px}
@@ -84,7 +89,7 @@ export interface QuestionUsageInfoDialogData {
     .draft-label{padding:2px 6px;border-radius:4px;background:#fff2d6;color:#93600a;font-size:9px;letter-spacing:.04em}
     .dialog-footer{display:flex;flex:0 0 auto;align-items:center;justify-content:space-between;gap:12px;padding:9px 18px 11px;border-top:1px solid #edf0f3;background:#fff}
     .dialog-footer>span{color:#73818e;font-size:11px;line-height:1.4}
-    .dialog-footer button{min-width:100px;min-height:34px;flex:0 0 auto;border-radius:8px;font-weight:700}
+    .dialog-footer button{min-width:82px;height:36px;flex:0 0 auto;border-radius:8px;padding:0 18px;font-size:12px;font-weight:500;letter-spacing:0;text-transform:none;line-height:36px}
     @media(max-width:480px){:host{width:calc(100vw - 28px)}.dialog-header{padding:13px 15px}.dialog-content{padding:13px 15px}.dialog-footer{align-items:flex-start;flex-direction:column;padding:10px 15px 13px}.dialog-footer button{align-self:flex-end}}
   `]
 })
@@ -96,11 +101,27 @@ export class QuestionUsageInfoDialogComponent {
     return usage.includes('Test Series:');
   }
 
+  isExamUsage(usage: string): boolean {
+    return usage.startsWith('Used in ');
+  }
+
+  usageType(usage: string): string {
+    if (this.isExamUsage(usage)) return 'Exam';
+    if (this.isSeriesUsage(usage)) return 'Test Series';
+    return 'Manage Test';
+  }
+
+  usageIcon(usage: string): string {
+    if (this.isExamUsage(usage)) return 'school';
+    if (this.isSeriesUsage(usage)) return 'library_books';
+    return 'assignment';
+  }
+
   isDraftUsage(usage: string): boolean {
     return usage.startsWith('Draft ');
   }
 
   usageName(usage: string): string {
-    return usage.replace(/^(?:Draft )?(?:Test Series|Test):\s*/, '');
+    return usage.replace(/^(?:Used in |(?:Draft )?(?:Test Series|Test):\s*)/, '');
   }
 }

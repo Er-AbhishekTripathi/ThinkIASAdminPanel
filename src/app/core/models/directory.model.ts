@@ -18,7 +18,7 @@ export interface DirectoryItem {
 export interface CreateFolderRequest {
   name: string;
   parentId?: string | null;
-  section?: 'pre' | 'mains';
+  section?: 'pre' | 'mains' | 'essay';
 }
 
 export interface CreateFileRequest {
@@ -26,7 +26,7 @@ export interface CreateFileRequest {
   parentId?: string | null;
   fileLink: string;
   description?: string;
-  section?: 'pre' | 'mains';
+  section?: 'pre' | 'mains' | 'essay';
 }
 
 export interface UpdateFileRequest {
