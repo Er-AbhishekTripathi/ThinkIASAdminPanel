@@ -1,6 +1,10 @@
 <!-- admin-live-test.component.html -->
 <div class="admin-container">
   <app-feature-hub-tabs></app-feature-hub-tabs>
+  <button type="button" class="admin-section-back-button" (click)="goBack()">
+    <i class="fa fa-arrow-left" aria-hidden="true"></i>
+    Back
+  </button>
   
   <!-- Header -->
   <header class="admin-header">
@@ -8,8 +12,8 @@
       <div class="header-left">
         <i class="fas fa-video header-icon"></i>
         <div>
-          <h1>{{ essayMode ? 'Essay Live Tests' : 'Live Tests' }}</h1>
-          <p class="header-subtitle">{{ essayMode ? 'Create and manage Essay live test sessions with Google Meet' : 'Create and manage live test sessions with Google Meet' }}</p>
+          <h1>{{ essayMode ? 'Essay Live Tests' : mainsMode ? 'Mains Live Tests' : 'Live Tests' }}</h1>
+          <p class="header-subtitle">{{ essayMode ? 'Create and manage Essay live test sessions with Google Meet' : mainsMode ? 'Create and manage Mains live test sessions with Google Meet' : 'Create and manage live test sessions with Google Meet' }}</p>
         </div>
       </div>
       <button 
@@ -495,13 +499,13 @@
             <mat-form-field appearance="outline" class="half-width">
               <mat-label>Subject *</mat-label>
               <mat-select formControlName="subject">
-                <mat-option value="GS Paper I">GS Paper I</mat-option>
-                <mat-option value="GS Paper II">GS Paper II</mat-option>
-                <mat-option value="GS Paper III">GS Paper III</mat-option>
-                <mat-option value="GS Paper IV">GS Paper IV</mat-option>
-                <mat-option value="Essay Paper">Essay Paper</mat-option>
-                <mat-option value="Optional Paper">Optional Paper</mat-option>
-                <mat-option value="Compulsory Paper">Compulsory Paper</mat-option>
+                <mat-option *ngIf="!essayMode" value="GS Paper I">GS Paper I</mat-option>
+                <mat-option *ngIf="!essayMode" value="GS Paper II">GS Paper II</mat-option>
+                <mat-option *ngIf="!essayMode" value="GS Paper III">GS Paper III</mat-option>
+                <mat-option *ngIf="!essayMode" value="GS Paper IV">GS Paper IV</mat-option>
+                <mat-option *ngIf="!mainsMode" value="Essay Paper">Essay Paper</mat-option>
+                <mat-option *ngIf="!essayMode" value="Optional Paper">Optional Paper</mat-option>
+                <mat-option *ngIf="!essayMode" value="Compulsory Paper">Compulsory Paper</mat-option>
               </mat-select>
               <mat-error *ngIf="testForm.get('subject')?.hasError('required')">Subject is required</mat-error>
             </mat-form-field>

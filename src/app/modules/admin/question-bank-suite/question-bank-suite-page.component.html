@@ -95,7 +95,7 @@
         </div>
         <div class="dashboard-actions">
           <a class="button primary" routerLink="/question-bank-suite/mains/questions">Question bank</a>
-          <a class="button" routerLink="/question-bank-suite/mains/tests">Tests</a>
+          <a class="button" routerLink="/question-bank-suite/mains-mentorship">Tests</a>
           <a class="button" routerLink="/question-bank-suite/mains/import">Word import</a>
           <a class="button" routerLink="/question-bank-suite/mains/essay/tests">Essay tests</a>
         </div>
@@ -266,7 +266,7 @@
 
   <section class="page" *ngIf="page() === 'tests'">
     <div class="page-title">
-      <div><h2>{{ kindLabel(kind()) }} Tests</h2><p>Build and manage tests using questions in this suite.</p></div>
+      <div><h2>{{ isEssaySection() ? 'Essay Tests' : kind() === 'MAINS' ? 'Mains Mentorship' : kindLabel(kind()) + ' Tests' }}</h2><p>Build and manage tests using questions in this suite.</p></div>
       <div>
         <button *ngIf="isEssaySection()" type="button" class="button" (click)="beginQuestion()">Add question</button>
         <button type="button" class="button primary" (click)="createTest()">Create test</button>

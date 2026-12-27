@@ -1,5 +1,9 @@
 <div class="meeting-container" [class.mains-mentorship]="audience === 'mains'">
   <app-feature-hub-tabs></app-feature-hub-tabs>
+  <button type="button" class="admin-section-back-button" (click)="goBack()">
+    <i class="fa fa-arrow-left" aria-hidden="true"></i>
+    Back
+  </button>
   <!-- Header -->
   <div class="meeting-header">
     <div class="header-content">

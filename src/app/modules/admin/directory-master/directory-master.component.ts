@@ -1,5 +1,5 @@
 import { Component, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { CommonModule, Location } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { DirectoryService } from '../../../shared/services/directory.service';
 import { DirectoryItem } from '../../../core/models/directory.model';
@@ -54,7 +54,11 @@ export class DirectoryMasterComponent implements OnInit {
   successMessage = '';
   section: 'pre' | 'mains' | 'essay' | 'qualifying' | 'optional' = 'pre';
   
-  constructor(private directoryService: DirectoryService, private route: ActivatedRoute) {}
+  constructor(private directoryService: DirectoryService, private route: ActivatedRoute, private location: Location) {}
+
+  goBack(): void {
+    this.location.back();
+  }
   
   ngOnInit() {
     this.route.data.subscribe((data) => {

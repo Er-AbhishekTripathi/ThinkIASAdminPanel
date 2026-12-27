@@ -1,5 +1,5 @@
 import { Component, OnInit, TemplateRef, ViewChild } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { CommonModule, Location } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MatDialog, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { ActivatedRoute } from '@angular/router';
@@ -51,7 +51,11 @@ export class MeetingAdminComponent implements OnInit {
   successMessage = '';
   errorMessage = '';
   
-  constructor(private meetingService: MeetingService, private route: ActivatedRoute, private dialog: MatDialog) {}
+  constructor(private meetingService: MeetingService, private route: ActivatedRoute, private dialog: MatDialog, private location: Location) {}
+
+  goBack(): void {
+    this.location.back();
+  }
   
   ngOnInit() {
     this.route.data.subscribe((data) => {

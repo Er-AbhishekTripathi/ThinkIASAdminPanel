@@ -270,8 +270,8 @@ export class AuthService {
             icon: 'edit_note',
             children: [
               { name: 'Question Bank', path: '/question-bank-suite/mains/questions', icon: 'quiz' },
-              { name: 'Manage Tests', path: '/question-bank-suite/mains/tests', icon: 'assignment' },
-              { name: 'Manage Test Series', path: '/question-bank-suite/mains/test-series', icon: 'library_books' },
+              { name: 'Mains Mentorship', path: '/question-bank-suite/mains-mentorship', icon: 'assignment' },
+              { name: 'Manage Test Series', path: '/question-bank-suite/mains-test-series', icon: 'library_books' },
               { name: 'Word Import', path: '/question-bank-suite/mains/import', icon: 'upload_file' },
               { name: 'Essay', path: '/question-bank-suite/mains/essay/tests', icon: 'edit_note' },
               { name: 'Qualifying Papers', path: '/question-bank-suite/mains/qualifying/tests', icon: 'menu_book' },
@@ -318,7 +318,34 @@ export class AuthService {
       visibleAdminMenu.splice(updatedDashboardIndex + 1, 0, suiteItem);
     }
 
-    return this.flattenEssayMenuItems(visibleAdminMenu);
+    const renameMainsTestMenuItems = (items: MenuItem[], inMainsSection = false): MenuItem[] =>
+      items.map(item => {
+        const name = item.name?.trim().toLowerCase() || '';
+        const path = item.path || '';
+        const isMainsSection = name === 'mains' || name === 'mains section';
+        const belongsToMains = inMainsSection || isMainsSection;
+        const isMainsTestLink = path === '/question-bank-suite/mains-mentorship' ||
+          path === 'question-bank-suite/mains-mentorship' ||
+          path === '/question-bank-suite/mains/mentorship' ||
+          path === 'question-bank-suite/mains/mentorship' ||
+          path === '/question-bank-suite/mains/tests' ||
+          path === 'question-bank-suite/mains/tests' ||
+          (belongsToMains && (name === 'manage test' || name === 'manage tests'));
+        const isMainsTestSeriesLink = path === '/question-bank-suite/mains/test-series' ||
+          path === 'question-bank-suite/mains/test-series' ||
+          path === '/question-bank-suite/mains-test-series' ||
+          path === 'question-bank-suite/mains-test-series' ||
+          (belongsToMains && name === 'manage test series');
+
+        return {
+          ...item,
+          ...(isMainsTestLink ? { name: 'Mains Mentorship', path: '/question-bank-suite/mains-mentorship' } : {}),
+          ...(isMainsTestSeriesLink ? { path: '/question-bank-suite/mains-test-series' } : {}),
+          ...(item.children ? { children: renameMainsTestMenuItems(item.children, belongsToMains) } : {})
+        };
+      });
+
+    return this.flattenEssayMenuItems(renameMainsTestMenuItems(visibleAdminMenu));
   }
 
   private isEssayMenuItem(item: MenuItem): boolean {

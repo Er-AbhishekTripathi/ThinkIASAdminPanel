@@ -65,6 +65,7 @@ export class LiveTestService {
   getAllLiveTests(params?: {
     search?: string;
     status?: string;
+    section?: 'mains' | 'essay';
     fromDate?: string;
     toDate?: string;
     page?: number;
