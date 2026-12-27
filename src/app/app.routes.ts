@@ -36,17 +36,29 @@ export const routes: Routes = [
       { path: 'mains/essay/import', loadComponent: () => import('./modules/admin/question-bank-suite/question-bank-suite-page.component').then(m => m.QuestionBankSuitePageComponent), data: { page: 'import', kind: 'MAINS', paper: 'Essay' } },
       { path: 'mains/essay', loadComponent: () => import('./modules/admin/question-bank-suite/question-bank-suite-page.component').then(m => m.QuestionBankSuitePageComponent), data: { page: 'questions', kind: 'MAINS', paper: 'Essay' } },
       { path: 'prelims/tests', loadComponent: () => import('./modules/admin/question-bank-suite/question-bank-suite-page.component').then(m => m.QuestionBankSuitePageComponent), data: { page: 'tests', kind: 'PRELIMS' } },
-      { path: 'mains/tests', loadComponent: () => import('./modules/admin/question-bank-suite/question-bank-suite-page.component').then(m => m.QuestionBankSuitePageComponent), data: { page: 'tests', kind: 'MAINS' } },
+      { path: 'mains-mentorship', loadComponent: () => import('./modules/admin/question-bank-suite/question-bank-suite-page.component').then(m => m.QuestionBankSuitePageComponent), data: { page: 'tests', kind: 'MAINS' } },
+      { path: 'mains-mentorship/mentorship-answer-writing', loadComponent: () => import('./modules/admin/admin-answer-writing/admin-answer-writing.component').then(m => m.AdminAnswerWritingComponent), data: { section: 'mains' } },
+      { path: 'mains-mentorship/mentorship-study-materials', loadComponent: () => import('./modules/admin/directory-master/directory-master.component').then(m => m.DirectoryMasterComponent), data: { section: 'mains' } },
+      { path: 'mains-mentorship/mentorship-sessions', loadComponent: () => import('./modules/admin/meeting-admin/meeting-admin.component').then(m => m.MeetingAdminComponent), data: { audience: 'mains' } },
+      { path: 'mains-mentorship/mentorship-live-test', loadComponent: () => import('./modules/admin/live-test/live-test.component').then(m => m.AdminLiveTestComponent), data: { section: 'mains' } },
+      { path: 'mains-mentorship/:id', loadComponent: () => import('./modules/admin/question-bank-suite/question-bank-suite-page.component').then(m => m.QuestionBankSuitePageComponent), data: { page: 'test-editor', kind: 'MAINS' } },
+      { path: 'mains/mentorship/:id', redirectTo: 'mains-mentorship/:id', pathMatch: 'full' },
+      { path: 'mains/mentorship', redirectTo: 'mains-mentorship', pathMatch: 'full' },
+      { path: 'mains/tests/:id', redirectTo: 'mains-mentorship/:id', pathMatch: 'full' },
+      { path: 'mains/tests', redirectTo: 'mains-mentorship', pathMatch: 'full' },
+      { path: 'mains/live-test', redirectTo: 'mains-mentorship/mentorship-live-test', pathMatch: 'full' },
       { path: 'prelims/tests/:id', loadComponent: () => import('./modules/admin/question-bank-suite/question-bank-suite-page.component').then(m => m.QuestionBankSuitePageComponent), data: { page: 'test-editor', kind: 'PRELIMS' } },
-      { path: 'mains/tests/:id', loadComponent: () => import('./modules/admin/question-bank-suite/question-bank-suite-page.component').then(m => m.QuestionBankSuitePageComponent), data: { page: 'test-editor', kind: 'MAINS' } },
       { path: 'prelims/import', loadComponent: () => import('./modules/admin/question-bank-suite/question-bank-suite-page.component').then(m => m.QuestionBankSuitePageComponent), data: { page: 'import', kind: 'PRELIMS' } },
       { path: 'mains/import', loadComponent: () => import('./modules/admin/question-bank-suite/question-bank-suite-page.component').then(m => m.QuestionBankSuitePageComponent), data: { page: 'import', kind: 'MAINS' } },
       { path: 'prelims/test-series', loadComponent: () => import('./modules/admin/prelims-test-series/prelims-test-series.component').then(m => m.PrelimsTestSeriesComponent) },
       { path: 'prelims/test-series/create', loadComponent: () => import('./modules/admin/prelims-test-series/prelims-test-series.component').then(m => m.PrelimsTestSeriesComponent) },
       { path: 'prelims/test-series/:id', loadComponent: () => import('./modules/admin/prelims-test-series/prelims-test-series.component').then(m => m.PrelimsTestSeriesComponent) },
-      { path: 'mains/test-series', loadComponent: () => import('./modules/admin/mains-test-series/mains-test-series.component').then(m => m.MainsTestSeriesComponent) },
-      { path: 'mains/test-series/create', loadComponent: () => import('./modules/admin/mains-test-series/mains-test-series.component').then(m => m.MainsTestSeriesComponent) },
-      { path: 'mains/test-series/:id', loadComponent: () => import('./modules/admin/mains-test-series/mains-test-series.component').then(m => m.MainsTestSeriesComponent) },
+      { path: 'mains-test-series/create', loadComponent: () => import('./modules/admin/mains-test-series/mains-test-series.component').then(m => m.MainsTestSeriesComponent) },
+      { path: 'mains-test-series/:id', loadComponent: () => import('./modules/admin/mains-test-series/mains-test-series.component').then(m => m.MainsTestSeriesComponent) },
+      { path: 'mains-test-series', loadComponent: () => import('./modules/admin/mains-test-series/mains-test-series.component').then(m => m.MainsTestSeriesComponent) },
+      { path: 'mains/test-series/create', redirectTo: 'mains-test-series/create', pathMatch: 'full' },
+      { path: 'mains/test-series/:id', redirectTo: 'mains-test-series/:id', pathMatch: 'full' },
+      { path: 'mains/test-series', redirectTo: 'mains-test-series', pathMatch: 'full' },
       { path: 'setup/tags', redirectTo: 'tags' },
       { path: 'setup/settings', redirectTo: 'settings' },
       { path: 'master', pathMatch: 'full', redirectTo: 'master/exams' },
@@ -158,9 +170,8 @@ export const routes: Routes = [
   },
   {
   path: 'mains-directory-master',
-  loadComponent: () => import('./modules/admin/directory-master/directory-master.component').then(m => m.DirectoryMasterComponent),
-  canActivate: [authGuard, roleGuard],
-  data: { role: 'admin', section: 'mains' }
+  redirectTo: 'question-bank-suite/mains-mentorship/mentorship-study-materials',
+  pathMatch: 'full'
   },
   {
     path: 'support-tickets',
@@ -175,10 +186,9 @@ export const routes: Routes = [
   data: { role: 'admin', audience: 'pre' }
   },
   {
-  path: 'mains-meeting-admin', 
-  loadComponent: () => import('./modules/admin/meeting-admin/meeting-admin.component').then(m => m.MeetingAdminComponent),
-  canActivate: [authGuard, roleGuard],
-  data: { role: 'admin', audience: 'mains' }
+  path: 'mains-meeting-admin',
+  redirectTo: 'question-bank-suite/mains-mentorship/mentorship-sessions',
+  pathMatch: 'full'
   },
   {
   path: 'admin-mentorship', 
@@ -293,17 +303,16 @@ export const routes: Routes = [
     },
 
     {
-    path: 'answer-writing', 
-    loadComponent: () => import('./modules/admin/admin-answer-writing/admin-answer-writing.component').then(m => m.AdminAnswerWritingComponent),
-    canActivate: [authGuard, roleGuard],
-    data: { role: 'admin' }
+    path: 'answer-writing',
+    redirectTo: 'question-bank-suite/mains-mentorship/mentorship-answer-writing',
+    pathMatch: 'full'
     },
 
     {
-    path: 'live-test', 
+    path: 'live-test',
     loadComponent: () => import('./modules/admin/live-test/live-test.component').then(m => m.AdminLiveTestComponent),
     canActivate: [authGuard, roleGuard],
-    data: { role: 'admin' }
+    data: { role: 'admin', section: 'mains' }
     },
 
     {
@@ -312,12 +321,7 @@ export const routes: Routes = [
     canActivate: [authGuard, roleGuard],
     data: { role: 'admin' }
     },
-    {
-    path: 'mains-test-series', 
-    loadComponent: () => import('./modules/admin/mains-test-series/mains-test-series.component').then(m => m.MainsTestSeriesComponent),
-    canActivate: [authGuard, roleGuard],
-    data: { role: 'admin' }
-    },
+    { path: 'mains-test-series', redirectTo: 'question-bank-suite/mains-test-series', pathMatch: 'full' },
   { path: '**', component: PageNotFoundComponent }
 
 ];

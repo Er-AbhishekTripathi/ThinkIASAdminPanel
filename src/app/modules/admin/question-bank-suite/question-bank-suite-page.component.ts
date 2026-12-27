@@ -632,11 +632,11 @@ export class QuestionBankSuitePageComponent {
   }
 
   createTest(): void {
-    this.router.navigate([...this.suiteBase(), 'tests', 'new']);
+    this.router.navigate(this.testEditorRoute('new'));
   }
 
   editTest(test: QbankTest): void {
-    this.router.navigate([...this.suiteBase(), 'tests', test.id]);
+    this.router.navigate(this.testEditorRoute(test.id));
   }
 
   initializeTestDraft(
@@ -711,7 +711,7 @@ export class QuestionBankSuitePageComponent {
         queryParams: { seriesId: seriesContext.seriesId }
       });
     } else {
-      this.router.navigate([...this.suiteBase(), 'tests']);
+      this.router.navigate(this.testListRoute());
     }
   }
 
@@ -1618,7 +1618,7 @@ export class QuestionBankSuitePageComponent {
       });
       return;
     }
-    this.router.navigate([...this.suiteBase(), 'tests']);
+    this.router.navigate(this.testListRoute());
   }
 
   isEssaySection(): boolean {
@@ -1648,6 +1648,20 @@ export class QuestionBankSuitePageComponent {
     return this.isEssaySection()
       ? ['/question-bank-suite', 'mains', 'essay']
       : ['/question-bank-suite', this.kind().toLowerCase()];
+  }
+
+  private testListRoute(): string[] {
+    if (!this.isEssaySection() && this.kind() === 'MAINS') {
+      return ['/question-bank-suite', 'mains-mentorship'];
+    }
+    return [...this.suiteBase(), 'tests'];
+  }
+
+  private testEditorRoute(id: string): string[] {
+    if (!this.isEssaySection() && this.kind() === 'MAINS') {
+      return ['/question-bank-suite', 'mains-mentorship', id];
+    }
+    return [...this.suiteBase(), 'tests', id];
   }
 
   private isEssayContent(paper?: string, subject?: string): boolean {

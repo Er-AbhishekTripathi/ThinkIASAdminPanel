@@ -391,6 +391,7 @@ export const HINDI: Record<string, string> = {
   "Enroll in Batch": "बैच में नामांकन करें",
   "Loading batches...": "बैच लोड हो रहे हैं...",
   "Manage Tests": "टेस्ट प्रबंधित करें",
+  "Mains Mentorship": "मेंस मेंटरशिप",
   "Results & Analytics": "परिणाम और विश्लेषण",
   "Mentorship Master": "मार्गदर्शन प्रबंधन",
   "Programs": "कार्यक्रम",

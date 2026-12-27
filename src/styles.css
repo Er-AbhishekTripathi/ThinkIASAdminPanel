@@ -3,6 +3,31 @@
   z-index: 3000 !important;
 }
 
+.admin-section-back-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 12px;
+  padding: 8px 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: #fff;
+  color: #1f4e79;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.admin-section-back-button:hover {
+  border-color: #9fc2df;
+  background: #f3f8fc;
+}
+
+.admin-section-back-button:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+}
+
 /* Component modals render below the app shell's scoped styles, so keep them above the header globally. */
 .modal,
 .loading-overlay,

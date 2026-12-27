@@ -95,7 +95,7 @@
         </div>
         <div class="dashboard-actions">
           <a class="button primary" routerLink="/question-bank-suite/mains/questions">Question bank</a>
-          <a class="button" routerLink="/question-bank-suite/mains/tests">Tests</a>
+          <a class="button" routerLink="/question-bank-suite/mains-mentorship">Tests</a>
           <a class="button" routerLink="/question-bank-suite/mains/import">Word import</a>
           <a class="button" routerLink="/question-bank-suite/mains/essay/tests">Essay tests</a>
         </div>
@@ -266,52 +266,44 @@
 
   <section class="page" *ngIf="page() === 'tests'">
     <div class="page-title">
-      <div><h2>{{ kindLabel(kind()) }} Tests</h2><p>Build and manage tests using questions in this suite.</p></div>
+      <div><h2>{{ isEssaySection() ? 'Essay Tests' : kind() === 'MAINS' ? 'Mains Mentorship' : kindLabel(kind()) + ' Tests' }}</h2><p>Build and manage tests using questions in this suite.</p></div>
       <div>
         <button *ngIf="isEssaySection()" type="button" class="button" (click)="beginQuestion()">Add question</button>
         <button type="button" class="button primary" (click)="createTest()">Create test</button>
       </div>
     </div>
-    <section class="essay-management-grid" *ngIf="isEssaySection()" aria-label="Essay management sections">
-      <a class="essay-management-card active" [routerLink]="['/question-bank-suite', 'mains', 'essay', 'main-test']">
-        <span class="essay-card-icon"><mat-icon>quiz</mat-icon></span>
-        <span class="essay-card-copy">
-          <strong>Main Test</strong>
-          <small>Create and manage Essay tests</small>
-        </span>
-        <mat-icon class="essay-card-arrow">arrow_forward</mat-icon>
-      </a>
-      <a class="essay-management-card" [routerLink]="['/question-bank-suite', 'mains', 'essay', 'answer-writing']">
-        <span class="essay-card-icon"><mat-icon>description</mat-icon></span>
-        <span class="essay-card-copy">
+    <section class="suite-section-grid" *ngIf="kind() === 'MAINS'" [attr.aria-label]="isEssaySection() ? 'Essay management sections' : 'Mains management sections'">
+      <a class="suite-section-card" [routerLink]="isEssaySection() ? ['/question-bank-suite', 'mains', 'essay', 'answer-writing'] : ['/question-bank-suite', 'mains-mentorship', 'mentorship-answer-writing']">
+        <span class="suite-section-icon"><mat-icon>description</mat-icon></span>
+        <span class="suite-section-copy">
           <strong>Answer Writing</strong>
-          <small>Manage Essay answer exercises</small>
+          <small>{{ isEssaySection() ? 'Manage Essay answer exercises' : 'Manage Mains answer exercises' }}</small>
         </span>
-        <mat-icon class="essay-card-arrow">arrow_forward</mat-icon>
+        <mat-icon class="suite-section-arrow">arrow_forward</mat-icon>
       </a>
-      <a class="essay-management-card" [routerLink]="['/question-bank-suite', 'mains', 'essay', 'study-materials']">
-        <span class="essay-card-icon"><mat-icon>library_books</mat-icon></span>
-        <span class="essay-card-copy">
+      <a class="suite-section-card" [routerLink]="isEssaySection() ? ['/question-bank-suite', 'mains', 'essay', 'study-materials'] : ['/question-bank-suite', 'mains-mentorship', 'mentorship-study-materials']">
+        <span class="suite-section-icon"><mat-icon>library_books</mat-icon></span>
+        <span class="suite-section-copy">
           <strong>Study Materials</strong>
-          <small>Manage Mains Essay study resources</small>
+          <small>{{ isEssaySection() ? 'Manage Mains Essay study resources' : 'Manage Mains study resources' }}</small>
         </span>
-        <mat-icon class="essay-card-arrow">arrow_forward</mat-icon>
+        <mat-icon class="suite-section-arrow">arrow_forward</mat-icon>
       </a>
-      <a class="essay-management-card" [routerLink]="['/question-bank-suite', 'mains', 'essay', 'mentorship-sessions']">
-        <span class="essay-card-icon"><mat-icon>groups</mat-icon></span>
-        <span class="essay-card-copy">
+      <a class="suite-section-card" [routerLink]="isEssaySection() ? ['/question-bank-suite', 'mains', 'essay', 'mentorship-sessions'] : ['/question-bank-suite', 'mains-mentorship', 'mentorship-sessions']">
+        <span class="suite-section-icon"><mat-icon>groups</mat-icon></span>
+        <span class="suite-section-copy">
           <strong>Mentorship Sessions</strong>
-          <small>Schedule Essay mentorship sessions</small>
+          <small>{{ isEssaySection() ? 'Schedule Essay mentorship sessions' : 'Schedule Mains mentorship sessions' }}</small>
         </span>
-        <mat-icon class="essay-card-arrow">arrow_forward</mat-icon>
+        <mat-icon class="suite-section-arrow">arrow_forward</mat-icon>
       </a>
-      <a class="essay-management-card" [routerLink]="['/question-bank-suite', 'mains', 'essay', 'live-test']">
-        <span class="essay-card-icon"><mat-icon>live_tv</mat-icon></span>
-        <span class="essay-card-copy">
+      <a class="suite-section-card" [routerLink]="isEssaySection() ? ['/question-bank-suite', 'mains', 'essay', 'live-test'] : ['/question-bank-suite', 'mains-mentorship', 'mentorship-live-test']">
+        <span class="suite-section-icon"><mat-icon>live_tv</mat-icon></span>
+        <span class="suite-section-copy">
           <strong>Live Test</strong>
-          <small>Manage live Essay tests</small>
+          <small>{{ isEssaySection() ? 'Manage live Essay tests' : 'Manage live Mains tests' }}</small>
         </span>
-        <mat-icon class="essay-card-arrow">arrow_forward</mat-icon>
+        <mat-icon class="suite-section-arrow">arrow_forward</mat-icon>
       </a>
     </section>
     <section class="panel">

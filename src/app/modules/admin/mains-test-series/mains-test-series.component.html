@@ -16,6 +16,41 @@
     </button>
   </div>
 
+  <section class="suite-section-grid" *ngIf="!isFormVisible()" aria-label="Mains management sections">
+    <a class="suite-section-card" [routerLink]="['/question-bank-suite', 'mains-mentorship', 'mentorship-answer-writing']">
+      <span class="suite-section-icon"><mat-icon>description</mat-icon></span>
+      <span class="suite-section-copy">
+        <strong>Answer Writing</strong>
+        <small>Manage Mains answer exercises</small>
+      </span>
+      <mat-icon class="suite-section-arrow">arrow_forward</mat-icon>
+    </a>
+    <a class="suite-section-card" [routerLink]="['/question-bank-suite', 'mains-mentorship', 'mentorship-study-materials']">
+      <span class="suite-section-icon"><mat-icon>library_books</mat-icon></span>
+      <span class="suite-section-copy">
+        <strong>Study Materials</strong>
+        <small>Manage Mains study resources</small>
+      </span>
+      <mat-icon class="suite-section-arrow">arrow_forward</mat-icon>
+    </a>
+    <a class="suite-section-card" [routerLink]="['/question-bank-suite', 'mains-mentorship', 'mentorship-sessions']">
+      <span class="suite-section-icon"><mat-icon>groups</mat-icon></span>
+      <span class="suite-section-copy">
+        <strong>Mentorship Sessions</strong>
+        <small>Schedule Mains mentorship sessions</small>
+      </span>
+      <mat-icon class="suite-section-arrow">arrow_forward</mat-icon>
+    </a>
+    <a class="suite-section-card" [routerLink]="['/question-bank-suite', 'mains-mentorship', 'mentorship-live-test']">
+      <span class="suite-section-icon"><mat-icon>live_tv</mat-icon></span>
+      <span class="suite-section-copy">
+        <strong>Live Test</strong>
+        <small>Manage live Mains tests</small>
+      </span>
+      <mat-icon class="suite-section-arrow">arrow_forward</mat-icon>
+    </a>
+  </section>
+
   <!-- Create/Edit Form -->
   <div class="form-container" *ngIf="isFormVisible()">
     <mat-card class="form-card">
@@ -365,8 +400,10 @@
       </mat-select>
     </mat-form-field>
 
-    <button type="button" mat-stroked-button class="series-clear-filter" (click)="clearSeriesFilters()">Clear</button>
-    <span class="series-filter-count">{{ filteredTestSeries().length }} series</span>
+    <div class="series-filter-actions">
+      <button type="button" mat-stroked-button class="series-clear-filter" (click)="clearSeriesFilters()">Clear</button>
+      <span class="series-filter-count">{{ filteredTestSeries().length }} series</span>
+    </div>
   </div>
 
   <!-- Loading State -->

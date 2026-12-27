@@ -1,7 +1,7 @@
 // admin-answer-writing.component.ts
 
 import { Component, inject, signal, OnInit, TemplateRef, ViewChild, OnDestroy } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { CommonModule, Location } from '@angular/common';
 import { FormBuilder, FormGroup, Validators, ReactiveFormsModule, FormArray, AbstractControl, ValidationErrors, FormControl } from '@angular/forms';
 import { MatCardModule } from '@angular/material/card';
 import { MatButtonModule } from '@angular/material/button';
@@ -95,8 +95,14 @@ interface ModelAnswerData {
 })
 export class AdminAnswerWritingComponent implements OnInit, OnDestroy {
   private route = inject(ActivatedRoute);
+  private location = inject(Location);
   essayMode = false;
   essayCategory: 'mains' | 'essay' = 'mains';
+  
+  goBack(): void {
+    this.location.back();
+  }
+
   // ============================================
   // VIEW CHILDREN
   // ============================================
@@ -570,7 +576,8 @@ export class AdminAnswerWritingComponent implements OnInit, OnDestroy {
       questionPaperPDFHi: formValue.questionPaperPDFHi,
       startDateTime: new Date(formValue.startDateTime).toISOString(),
       endDateTime: new Date(formValue.endDateTime).toISOString(),
-      order: formValue.order || 0
+      order: formValue.order || 0,
+      category: this.essayCategory
     };
 
     this.answerWritingService.createExercise(exerciseData).subscribe({

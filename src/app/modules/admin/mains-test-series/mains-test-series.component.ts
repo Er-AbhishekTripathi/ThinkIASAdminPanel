@@ -6,7 +6,7 @@ import { LanguageService } from '../../../shared/i18n/language.service';
 // mains-test-series.component.ts
 import { Component, computed, inject, signal, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { MatCardModule } from '@angular/material/card';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -69,6 +69,7 @@ export interface MainsTestSeries {
   standalone: true,
   imports: [TranslatePipe, 
     CommonModule,
+    RouterLink,
     FormsModule,
     ReactiveFormsModule,
     MatCardModule,
