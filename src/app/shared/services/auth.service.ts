@@ -273,7 +273,9 @@ export class AuthService {
               { name: 'Manage Tests', path: '/question-bank-suite/mains/tests', icon: 'assignment' },
               { name: 'Manage Test Series', path: '/question-bank-suite/mains/test-series', icon: 'library_books' },
               { name: 'Word Import', path: '/question-bank-suite/mains/import', icon: 'upload_file' },
-              { name: 'Essay', path: '/question-bank-suite/mains/essay/tests', icon: 'edit_note' }
+              { name: 'Essay', path: '/question-bank-suite/mains/essay/tests', icon: 'edit_note' },
+              { name: 'Qualifying Papers', path: '/question-bank-suite/mains/qualifying/tests', icon: 'menu_book' },
+              { name: 'Optional', path: '/question-bank-suite/mains/optional/tests', icon: 'library_books' }
             ]
           },
           {
@@ -332,7 +334,16 @@ export class AuthService {
       icon: 'edit_note'
     };
     const withoutEssay = children.filter(item => !this.isEssayMenuItem(item));
-    return [...withoutEssay, essayLink];
+    const extraLinks: MenuItem[] = [
+      essayLink,
+      { name: 'Qualifying Papers', path: '/question-bank-suite/mains/qualifying/tests', icon: 'menu_book' },
+      { name: 'Optional', path: '/question-bank-suite/mains/optional/tests', icon: 'library_books' }
+    ];
+    const withoutFeatureHubs = withoutEssay.filter(item => {
+      const name = item.name?.trim().toLowerCase() || '';
+      return name !== 'qualifying papers' && name !== 'optional';
+    });
+    return [...withoutFeatureHubs, ...extraLinks];
   }
 
   private flattenEssayMenuItems(items: MenuItem[]): MenuItem[] {

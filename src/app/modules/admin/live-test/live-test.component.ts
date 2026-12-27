@@ -30,6 +30,7 @@ import { debounceTime, distinctUntilChanged, Subject, takeUntil } from 'rxjs';
 
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
+import { FeatureHubTabsComponent } from '../question-bank-suite/feature-hub-tabs.component';
 import { LiveTestService } from '../../../shared/services/live-test.service';
 import { ConfirmDialogService } from '../../../shared/services/confirm-dialog.service';
 import { ReopenExamDialogComponent } from '../../tests/reopen-exam-dialog/reopen-exam-dialog.component';
@@ -125,7 +126,8 @@ const meetLinkValidator = (control: AbstractControl): ValidationErrors | null =>
     MatProgressSpinnerModule,
     MatBadgeModule,
     MatSlideToggleModule,
-    MatCheckboxModule
+    MatCheckboxModule,
+    FeatureHubTabsComponent
   ],
 
 
@@ -137,6 +139,8 @@ export class AdminLiveTestComponent implements OnInit, OnDestroy {
   private route = inject(ActivatedRoute);
   essayMode = false;
   essaySubject = '';
+  contentSection = 'mains';
+  scopedSubject = '';
   readonly language = inject(LanguageService);
   openSubmissionFile(submissionId: string) { this.dialog.open(SubmissionPdfComponent, {data:{submissionId},width:'95vw',maxWidth:'1100px'}); }
   submissions: any[] = [];
@@ -224,8 +228,10 @@ export class AdminLiveTestComponent implements OnInit, OnDestroy {
   // ============================================
   ngOnInit() {
     this.route.data.subscribe(data => {
-      this.essayMode = data['section'] === 'essay';
-      this.essaySubject = typeof data['subject'] === 'string' ? data['subject'] : '';
+      this.contentSection = typeof data['section'] === 'string' ? data['section'] : 'mains';
+      this.scopedSubject = typeof data['subject'] === 'string' ? data['subject'] : '';
+      this.essayMode = this.contentSection === 'essay';
+      this.essaySubject = this.scopedSubject;
     });
     this.loadTests();
     this.setupSearchFilter();
@@ -304,6 +310,15 @@ export class AdminLiveTestComponent implements OnInit, OnDestroy {
       .subscribe(() => this.loadTests());
   }
 
+  private matchesLiveTestSection(subject: string): boolean {
+    const value = (subject || '').trim().toLowerCase();
+    if (this.contentSection === 'essay') return value.includes('essay');
+    if (this.contentSection === 'pre') return value.includes('prelims');
+    if (this.contentSection === 'qualifying') return value.includes('compulsory');
+    if (this.contentSection === 'optional') return value.includes('optional');
+    return value.startsWith('gs paper');
+  }
+
   // ============================================
   // TEST CRUD OPERATIONS
   // ============================================
@@ -325,9 +340,7 @@ export class AdminLiveTestComponent implements OnInit, OnDestroy {
     this.liveTestService.getAllLiveTests(params).subscribe({
       next: (response) => {
         if (response.success) {
-          const tests = this.essayMode
-            ? response.data.filter(test => test.subject === 'Essay Paper')
-            : response.data;
+          const tests = response.data.filter(test => this.matchesLiveTestSection(test.subject));
           this.tests.set(tests);
         }
         this.loading.set(false);
@@ -414,7 +427,7 @@ export class AdminLiveTestComponent implements OnInit, OnDestroy {
       title: '',
       titleHi: '',
       type: 'Full-Length',
-      subject: this.essayMode ? 'Essay Paper' : 'GS Paper I',
+      subject: this.scopedSubject || (this.essayMode ? 'Essay Paper' : 'GS Paper I'),
       description: '',
       descriptionHi: '',
       questionPaperPDF: '',
@@ -498,7 +511,7 @@ export class AdminLiveTestComponent implements OnInit, OnDestroy {
       title: formValue.title,
       titleHi: formValue.titleHi,
       type: formValue.type,
-      subject: formValue.subject,
+      subject: this.scopedSubject || formValue.subject,
       description: formValue.description,
       descriptionHi: formValue.descriptionHi,
       questionPaperPDF: formValue.questionPaperPDF,
@@ -537,7 +550,7 @@ export class AdminLiveTestComponent implements OnInit, OnDestroy {
       title: formValue.title,
       titleHi: formValue.titleHi,
       type: formValue.type,
-      subject: formValue.subject,
+      subject: this.scopedSubject || formValue.subject,
       description: formValue.description,
       descriptionHi: formValue.descriptionHi,
       questionPaperPDF: formValue.questionPaperPDF,

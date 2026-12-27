@@ -23,7 +23,8 @@ import {
   QbankTest,
   QuestionBankSuiteStateService
 } from './question-bank-suite-state.service';
-import { isEssayName, withoutEssayNames } from './essay-types';
+import { FeatureKey, isEssayName, isQualifyingName, withoutEssayNames } from './essay-types';
+import { FeatureHubTabsComponent } from './feature-hub-tabs.component';
 import { AuthService } from '../../../shared/services/auth.service';
 
 type MasterTab = 'exams' | 'subjects' | 'papers' | 'optionals' | 'directives';
@@ -86,7 +87,7 @@ function createQuestion(kind: QbankKind, masters: QbankMasters): QbankQuestion {
 @Component({
   selector: 'app-question-bank-suite-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, MatIconModule, MatDialogModule, MatSnackBarModule, CKEditorModule],
+  imports: [CommonModule, FormsModule, RouterLink, MatIconModule, MatDialogModule, MatSnackBarModule, CKEditorModule, FeatureHubTabsComponent],
   templateUrl: './question-bank-suite-page.component.html',
   styleUrl: './question-bank-suite-page.component.css'
 })
@@ -114,6 +115,7 @@ export class QuestionBankSuitePageComponent {
 
   readonly page = signal('dashboard');
   readonly kind = signal<QbankKind>('PRELIMS');
+  readonly featureKey = signal<FeatureKey>('prelims');
   readonly paperScope = signal('');
   readonly essayType = signal('');
   readonly testId = signal('');
@@ -190,6 +192,7 @@ export class QuestionBankSuitePageComponent {
       if (this.kind() !== kind) this.selectedQuestionIds = new Set();
       this.kind.set(kind);
       this.applyPaperScope();
+      this.applyFeatureKey(data);
     });
     this.route.paramMap.subscribe(params => {
       this.testId.set(params.get('id') || '');
@@ -207,6 +210,7 @@ export class QuestionBankSuitePageComponent {
         duration: Number(params.get('duration')) || 30
       } : null);
       this.applyPaperScope();
+      this.applyFeatureKey(this.route.snapshot.data);
     });
 
     effect(() => {
@@ -1541,8 +1545,21 @@ export class QuestionBankSuitePageComponent {
   }
 
   kindLabel(kind: QbankKind): string {
-    if (this.isEssaySection()) return 'Essay';
+    const feature = this.featureKey();
+    if (feature === 'essay') return 'Essay';
+    if (feature === 'qualifying') return 'Qualifying';
+    if (feature === 'optional') return 'Optional';
     return kind === 'PRELIMS' ? 'Prelims' : 'Mains';
+  }
+
+  showPaperFilter(): boolean {
+    const feature = this.featureKey();
+    return feature === 'mains' || feature === 'qualifying';
+  }
+
+  showOptionalFilter(): boolean {
+    const feature = this.featureKey();
+    return feature === 'mains' || feature === 'optional';
   }
 
   kindQuestions(): QbankQuestion[] {
@@ -1622,7 +1639,7 @@ export class QuestionBankSuitePageComponent {
   }
 
   isEssaySection(): boolean {
-    return isEssayPaper(this.paperScope());
+    return this.featureKey() === 'essay' || isEssayPaper(this.paperScope());
   }
 
   gsSubjects(): string[] {
@@ -1644,10 +1661,23 @@ export class QuestionBankSuitePageComponent {
     this.essayType.set(this.route.snapshot.queryParamMap.get('essayType')?.trim() || '');
   }
 
+  private applyFeatureKey(data: Record<string, unknown>): void {
+    const fromData = data['feature'];
+    if (fromData === 'essay' || fromData === 'qualifying' || fromData === 'optional' || fromData === 'mains' || fromData === 'prelims') {
+      this.featureKey.set(fromData);
+      return;
+    }
+    if (isEssayPaper(this.paperScope())) this.featureKey.set('essay');
+    else if (this.kind() === 'PRELIMS') this.featureKey.set('prelims');
+    else this.featureKey.set('mains');
+  }
+
   private suiteBase(): string[] {
-    return this.isEssaySection()
-      ? ['/question-bank-suite', 'mains', 'essay']
-      : ['/question-bank-suite', this.kind().toLowerCase()];
+    const feature = this.featureKey();
+    if (feature === 'essay') return ['/question-bank-suite', 'mains', 'essay'];
+    if (feature === 'qualifying') return ['/question-bank-suite', 'mains', 'qualifying'];
+    if (feature === 'optional') return ['/question-bank-suite', 'mains', 'optional'];
+    return ['/question-bank-suite', this.kind().toLowerCase()];
   }
 
   private isEssayContent(paper?: string, subject?: string): boolean {
@@ -1665,16 +1695,22 @@ export class QuestionBankSuitePageComponent {
   }
 
   private matchesQuestionScope(question: QbankQuestion): boolean {
-    const isEssay = this.isEssayContent(question.paper, question.subject);
-    if (this.isEssaySection()) return isEssay;
-    if (this.kind() === 'MAINS') return !isEssay;
-    return true;
+    return this.matchesFeatureScope(question.paper, question.subject, question.optSubject);
   }
 
   private matchesTestScope(test: QbankTest): boolean {
-    const isEssay = this.isEssayContent(test.paper, test.subject);
-    if (this.isEssaySection()) return isEssay;
-    if (this.kind() === 'MAINS') return !isEssay;
+    return this.matchesFeatureScope(test.paper, test.subject, test.optionalSubject);
+  }
+
+  private matchesFeatureScope(paper?: string, subject?: string, optionalSubject?: string): boolean {
+    const isEssay = this.isEssayContent(paper, subject);
+    const isQualifying = isQualifyingName(paper) || isQualifyingName(subject);
+    const hasOptional = !!(optionalSubject || '').trim();
+    const feature = this.featureKey();
+    if (feature === 'essay') return isEssay;
+    if (feature === 'qualifying') return isQualifying && !hasOptional;
+    if (feature === 'optional') return hasOptional;
+    if (feature === 'mains') return !isEssay && !isQualifying && !hasOptional;
     return true;
   }
 

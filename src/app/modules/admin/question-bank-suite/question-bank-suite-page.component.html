@@ -272,55 +272,14 @@
         <button type="button" class="button primary" (click)="createTest()">Create test</button>
       </div>
     </div>
-    <section class="essay-management-grid" *ngIf="isEssaySection()" aria-label="Essay management sections">
-      <a class="essay-management-card active" [routerLink]="['/question-bank-suite', 'mains', 'essay', 'main-test']">
-        <span class="essay-card-icon"><mat-icon>quiz</mat-icon></span>
-        <span class="essay-card-copy">
-          <strong>Main Test</strong>
-          <small>Create and manage Essay tests</small>
-        </span>
-        <mat-icon class="essay-card-arrow">arrow_forward</mat-icon>
-      </a>
-      <a class="essay-management-card" [routerLink]="['/question-bank-suite', 'mains', 'essay', 'answer-writing']">
-        <span class="essay-card-icon"><mat-icon>description</mat-icon></span>
-        <span class="essay-card-copy">
-          <strong>Answer Writing</strong>
-          <small>Manage Essay answer exercises</small>
-        </span>
-        <mat-icon class="essay-card-arrow">arrow_forward</mat-icon>
-      </a>
-      <a class="essay-management-card" [routerLink]="['/question-bank-suite', 'mains', 'essay', 'study-materials']">
-        <span class="essay-card-icon"><mat-icon>library_books</mat-icon></span>
-        <span class="essay-card-copy">
-          <strong>Study Materials</strong>
-          <small>Manage Mains Essay study resources</small>
-        </span>
-        <mat-icon class="essay-card-arrow">arrow_forward</mat-icon>
-      </a>
-      <a class="essay-management-card" [routerLink]="['/question-bank-suite', 'mains', 'essay', 'mentorship-sessions']">
-        <span class="essay-card-icon"><mat-icon>groups</mat-icon></span>
-        <span class="essay-card-copy">
-          <strong>Mentorship Sessions</strong>
-          <small>Schedule Essay mentorship sessions</small>
-        </span>
-        <mat-icon class="essay-card-arrow">arrow_forward</mat-icon>
-      </a>
-      <a class="essay-management-card" [routerLink]="['/question-bank-suite', 'mains', 'essay', 'live-test']">
-        <span class="essay-card-icon"><mat-icon>live_tv</mat-icon></span>
-        <span class="essay-card-copy">
-          <strong>Live Test</strong>
-          <small>Manage live Essay tests</small>
-        </span>
-        <mat-icon class="essay-card-arrow">arrow_forward</mat-icon>
-      </a>
-    </section>
+    <app-feature-hub-tabs [feature]="featureKey()"></app-feature-hub-tabs>
     <section class="panel">
       <div class="toolbar test-toolbar">
         <input class="search" name="testSearch" [(ngModel)]="testSearch" placeholder="Search tests">
         <select name="testExamFilter" [(ngModel)]="testExamFilter"><option value="">All exams</option><option *ngFor="let exam of store.masters()?.exams || []" [value]="exam">{{ exam }}</option></select>
         <select name="testStatusFilter" [(ngModel)]="testStatusFilter"><option value="">Active tests</option><option value="draft">Draft</option><option value="live">Live</option><option value="completed">Completed</option></select>
-        <select name="testPaperFilter" [(ngModel)]="testPaperFilter" *ngIf="!isEssaySection()"><option value="">All papers</option><option *ngFor="let paper of gsPapers()" [value]="paper.name">{{ paper.name }}</option></select>
-        <select name="testOptionalFilter" [(ngModel)]="testOptionalFilter" *ngIf="!isEssaySection()"><option value="">All optionals</option><option *ngFor="let optional of store.masters()?.optionals || []" [value]="optional.name">{{ optional.name }}</option></select>
+        <select name="testPaperFilter" [(ngModel)]="testPaperFilter" *ngIf="showPaperFilter()"><option value="">All papers</option><option *ngFor="let paper of gsPapers()" [value]="paper.name">{{ paper.name }}</option></select>
+        <select name="testOptionalFilter" [(ngModel)]="testOptionalFilter" *ngIf="showOptionalFilter()"><option value="">All optionals</option><option *ngFor="let optional of store.masters()?.optionals || []" [value]="optional.name">{{ optional.name }}</option></select>
         <span class="muted">{{ testsForKind().length }} tests</span>
       </div>
       <div class="test-cards" *ngIf="testsForKind().length; else noTests">
