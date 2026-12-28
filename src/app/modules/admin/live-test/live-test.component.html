@@ -1,9 +1,8 @@
 <!-- admin-live-test.component.html -->
 <div class="admin-container">
-  <app-feature-hub-tabs></app-feature-hub-tabs>
   <button type="button" class="admin-section-back-button" (click)="goBack()">
     <i class="fa fa-arrow-left" aria-hidden="true"></i>
-    Back
+    Back to Branch home page
   </button>
   
   <!-- Header -->
@@ -12,8 +11,8 @@
       <div class="header-left">
         <i class="fas fa-video header-icon"></i>
         <div>
-          <h1>{{ contentSection === 'essay' ? 'Essay Live Tests' : contentSection === 'optional' ? 'Optional Live Tests' : contentSection === 'qualifying' ? 'Qualifying Live Tests' : contentSection === 'pre' ? 'Prelims Live Tests' : 'Mains Live Tests' }}</h1>
-          <p class="header-subtitle">Create and manage {{ contentSection === 'pre' ? 'Prelims' : contentSection === 'mains' ? 'Mains' : contentSection }} live test sessions with Google Meet</p>
+          <h1>{{ essayMode ? 'Essay Live Tests' : mainsMode ? 'Mains Live Tests' : 'Live Tests' }}</h1>
+          <p class="header-subtitle">{{ essayMode ? 'Create and manage Essay live test sessions with Google Meet' : mainsMode ? 'Create and manage Mains live test sessions with Google Meet' : 'Create and manage live test sessions with Google Meet' }}</p>
         </div>
       </div>
       <button 

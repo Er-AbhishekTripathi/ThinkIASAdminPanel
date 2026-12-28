@@ -1,8 +1,8 @@
 import { Component, OnInit, TemplateRef, ViewChild } from '@angular/core';
-import { CommonModule, Location } from '@angular/common';
+import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MatDialog, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { FeatureHubTabsComponent } from '../question-bank-suite/feature-hub-tabs.component';
 import { Meeting, CreateMeetingRequest, UpdateMeetingRequest, MeetingService } from '../../../shared/services/meeting.service';
 import { featureBranchHomePath } from '../question-bank-suite/feature-hub';
@@ -52,10 +52,10 @@ export class MeetingAdminComponent implements OnInit {
   successMessage = '';
   errorMessage = '';
   
-  constructor(private meetingService: MeetingService, private route: ActivatedRoute, private dialog: MatDialog, private location: Location) {}
+  constructor(private meetingService: MeetingService, private route: ActivatedRoute, private dialog: MatDialog, private router: Router) {}
 
   goBack(): void {
-    this.location.back();
+    void this.router.navigateByUrl(featureBranchHomePath(this.audience));
   }
   
   ngOnInit() {
@@ -93,7 +93,7 @@ export class MeetingAdminComponent implements OnInit {
       return;
     }
     
-    this.meetingService.createMeeting({ ...this.newMeeting, audience: this.audience }).subscribe({
+    this.meetingService.createMeeting(this.newMeeting).subscribe({
       next: (response) => {
         this.closeCreateModal();
         this.resetNewMeetingForm();

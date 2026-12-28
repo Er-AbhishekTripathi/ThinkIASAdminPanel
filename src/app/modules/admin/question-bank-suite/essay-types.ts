@@ -24,15 +24,15 @@ export type FeatureKey = 'prelims' | 'mains' | 'essay' | 'qualifying' | 'optiona
 
 export function isQualifyingName(value?: string): boolean {
   const text = String(value || '').trim().toLowerCase();
-  return /paper\s*a/.test(text) || /paper\s*b/.test(text) || text.includes('qualifying') || text.includes('compulsory');
+  return /paper\s*a/.test(text) || /paper\s*b/.test(text) || text.includes('qualifying');
 }
 
 export function liveTestSubjectFor(feature: FeatureKey): string {
   switch (feature) {
     case 'essay': return 'Essay Paper';
     case 'prelims': return 'Prelims GS';
-    case 'qualifying': return 'Compulsory Paper';
-    case 'optional': return 'Optional Paper';
+    case 'qualifying': return 'Compulsory English';
+    case 'optional': return 'Optional';
     default: return 'GS Paper I';
   }
 }

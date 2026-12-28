@@ -5,7 +5,7 @@ import { environment } from '../../../../environment/environment';
 import { TranslatePipe } from '../../../shared/i18n/translate.pipe';
 import { LanguageService } from '../../../shared/i18n/language.service';
 import { Component, inject, signal, OnInit, TemplateRef, ViewChild, OnDestroy } from '@angular/core';
-import { CommonModule, Location } from '@angular/common';
+import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, Validators, ReactiveFormsModule, FormArray, AbstractControl, ValidationErrors, FormControl } from '@angular/forms';
 import { MatCardModule } from '@angular/material/card';
 import { MatButtonModule } from '@angular/material/button';
@@ -29,8 +29,9 @@ import { MatCheckboxModule } from '@angular/material/checkbox';
 import { debounceTime, distinctUntilChanged, Subject, takeUntil } from 'rxjs';
 
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { FeatureHubTabsComponent } from '../question-bank-suite/feature-hub-tabs.component';
+import { featureBranchHomePath } from '../question-bank-suite/feature-hub';
 import { LiveTestService } from '../../../shared/services/live-test.service';
 import { ConfirmDialogService } from '../../../shared/services/confirm-dialog.service';
 import { ReopenExamDialogComponent } from '../../tests/reopen-exam-dialog/reopen-exam-dialog.component';
@@ -45,7 +46,6 @@ interface LiveTest {
   titleHi?: string;
   type: 'Full-Length' | 'Sectional';
   subject: string;
-  section?: string;
   description?: string;
   descriptionHi?: string;
   startDateTime: Date | string;
@@ -136,10 +136,10 @@ const meetLinkValidator = (control: AbstractControl): ValidationErrors | null =>
   styleUrls: ['./live-test.component.css']
 })
 export class AdminLiveTestComponent implements OnInit, OnDestroy {
-  private location = inject(Location);
+  private router = inject(Router);
 
   goBack(): void {
-    this.location.back();
+    void this.router.navigateByUrl(featureBranchHomePath(this.contentSection));
   }
 
   private http = inject(HttpClient);
@@ -239,12 +239,12 @@ export class AdminLiveTestComponent implements OnInit, OnDestroy {
   ngOnInit() {
     this.route.data.subscribe(data => {
       this.contentSection = typeof data['section'] === 'string' ? data['section'] : 'mains';
-      this.scopedSubject = typeof data['subject'] === 'string' ? data['subject'] : this.defaultSubjectForSection();
+      this.scopedSubject = typeof data['subject'] === 'string' ? data['subject'] : '';
       this.essayMode = this.contentSection === 'essay';
       this.mainsMode = this.contentSection === 'mains';
       this.essaySubject = this.scopedSubject;
-      this.loadTests();
     });
+    this.loadTests();
     this.setupSearchFilter();
   }
 
@@ -321,19 +321,6 @@ export class AdminLiveTestComponent implements OnInit, OnDestroy {
       .subscribe(() => this.loadTests());
   }
 
-  private defaultSubjectForSection(): string {
-    if (this.contentSection === 'essay') return 'Essay Paper';
-    if (this.contentSection === 'pre') return 'Prelims GS';
-    if (this.contentSection === 'qualifying') return 'Compulsory Paper';
-    if (this.contentSection === 'optional') return 'Optional Paper';
-    return 'GS Paper I';
-  }
-
-  private matchesLiveTestRecord(test: { subject?: string; section?: string }): boolean {
-    if (test.section) return test.section === this.contentSection;
-    return this.matchesLiveTestSection(test.subject || '');
-  }
-
   private matchesLiveTestSection(subject: string): boolean {
     const value = (subject || '').trim().toLowerCase();
     if (this.contentSection === 'essay') return value.includes('essay');
@@ -352,7 +339,7 @@ export class AdminLiveTestComponent implements OnInit, OnDestroy {
     const params: any = {
       search: this.searchControl.value || '',
       status: this.selectedStatus || '',
-      section: this.contentSection
+      section: this.essayMode ? 'essay' : this.mainsMode ? 'mains' : undefined
     };
 
     if (this.fromDate) {
@@ -365,7 +352,7 @@ export class AdminLiveTestComponent implements OnInit, OnDestroy {
     this.liveTestService.getAllLiveTests(params).subscribe({
       next: (response) => {
         if (response.success) {
-          const tests = response.data.filter(test => this.matchesLiveTestRecord(test));
+          const tests = response.data.filter(test => this.matchesLiveTestSection(test.subject));
           this.tests.set(tests);
         }
         this.loading.set(false);
@@ -452,7 +439,7 @@ export class AdminLiveTestComponent implements OnInit, OnDestroy {
       title: '',
       titleHi: '',
       type: 'Full-Length',
-      subject: this.scopedSubject || this.defaultSubjectForSection(),
+      subject: this.scopedSubject || (this.essayMode ? 'Essay Paper' : 'GS Paper I'),
       description: '',
       descriptionHi: '',
       questionPaperPDF: '',
@@ -527,7 +514,7 @@ export class AdminLiveTestComponent implements OnInit, OnDestroy {
     }
 
     const subject = this.testForm.get('subject')?.value;
-    if (!this.matchesLiveTestSection(subject)) {
+    if ((this.mainsMode && subject === 'Essay Paper') || (this.essayMode && subject !== 'Essay Paper')) {
       this.snackBar.open('Choose a subject that belongs to this live-test section.', 'Close', { duration: 3000 });
       return;
     }
@@ -542,8 +529,7 @@ export class AdminLiveTestComponent implements OnInit, OnDestroy {
       title: formValue.title,
       titleHi: formValue.titleHi,
       type: formValue.type,
-      subject: this.scopedSubject || this.defaultSubjectForSection(),
-      section: this.contentSection,
+      subject: this.scopedSubject || formValue.subject,
       description: formValue.description,
       descriptionHi: formValue.descriptionHi,
       questionPaperPDF: formValue.questionPaperPDF,
@@ -582,8 +568,7 @@ export class AdminLiveTestComponent implements OnInit, OnDestroy {
       title: formValue.title,
       titleHi: formValue.titleHi,
       type: formValue.type,
-      subject: this.scopedSubject || this.defaultSubjectForSection(),
-      section: this.contentSection,
+      subject: this.scopedSubject || formValue.subject,
       description: formValue.description,
       descriptionHi: formValue.descriptionHi,
       questionPaperPDF: formValue.questionPaperPDF,

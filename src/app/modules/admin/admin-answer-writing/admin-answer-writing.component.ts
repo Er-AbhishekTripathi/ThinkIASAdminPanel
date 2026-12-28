@@ -1,7 +1,7 @@
 // admin-answer-writing.component.ts
 
 import { Component, inject, signal, OnInit, TemplateRef, ViewChild, OnDestroy } from '@angular/core';
-import { CommonModule, Location } from '@angular/common';
+import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, Validators, ReactiveFormsModule, FormArray, AbstractControl, ValidationErrors, FormControl } from '@angular/forms';
 import { MatCardModule } from '@angular/material/card';
 import { MatButtonModule } from '@angular/material/button';
@@ -26,8 +26,9 @@ import { AnswerWritingService, AnswerWriting } from '../../../shared/services/an
 import { MainsQuestion, MainsQuestionService } from '../../../shared/services/mains-question.service';
 import { FormsModule } from '@angular/forms';
 import { LanguageService } from '../../../shared/i18n/language.service';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { FeatureHubTabsComponent } from '../question-bank-suite/feature-hub-tabs.component';
+import { featureBranchHomePath } from '../question-bank-suite/feature-hub';
 
 // ============================================
 // VALIDATORS
@@ -97,12 +98,13 @@ interface ModelAnswerData {
 })
 export class AdminAnswerWritingComponent implements OnInit, OnDestroy {
   private route = inject(ActivatedRoute);
-  private location = inject(Location);
+  private router = inject(Router);
   essayMode = false;
-  essayCategory: 'pre' | 'mains' | 'essay' | 'qualifying' | 'optional' = 'mains';
+  essayCategory: 'mains' | 'essay' | 'qualifying' | 'optional' = 'mains';
 
   goBack(): void {
-    this.location.back();
+    const { section, feature } = this.route.snapshot.data;
+    void this.router.navigateByUrl(featureBranchHomePath(section, feature));
   }
   // ============================================
   // VIEW CHILDREN
@@ -209,11 +211,11 @@ export class AdminAnswerWritingComponent implements OnInit, OnDestroy {
     this.route.data.subscribe(data => {
       const section = data['section'];
       this.essayMode = section === 'essay';
-      this.essayCategory = section === 'essay' || section === 'qualifying' || section === 'optional' || section === 'pre'
+      this.essayCategory = section === 'essay' || section === 'qualifying' || section === 'optional'
         ? section
         : 'mains';
-      this.loadExercises();
     });
+    this.loadExercises();
     this.setupSearchFilter();
     this.loadMainsQuestionBank();
   }

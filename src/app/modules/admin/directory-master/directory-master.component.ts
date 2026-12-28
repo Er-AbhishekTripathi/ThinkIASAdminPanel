@@ -1,10 +1,11 @@
 import { Component, OnInit } from '@angular/core';
-import { CommonModule, Location } from '@angular/common';
+import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { DirectoryService } from '../../../shared/services/directory.service';
 import { DirectoryItem } from '../../../core/models/directory.model';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { FeatureHubTabsComponent } from '../question-bank-suite/feature-hub-tabs.component';
+import { featureBranchHomePath } from '../question-bank-suite/feature-hub';
 
 interface BreadcrumbItem {
   name: string;
@@ -54,10 +55,10 @@ export class DirectoryMasterComponent implements OnInit {
   successMessage = '';
   section: 'pre' | 'mains' | 'essay' | 'qualifying' | 'optional' = 'pre';
   
-  constructor(private directoryService: DirectoryService, private route: ActivatedRoute, private location: Location) {}
+  constructor(private directoryService: DirectoryService, private route: ActivatedRoute, private router: Router) {}
 
   goBack(): void {
-    this.location.back();
+    void this.router.navigateByUrl(featureBranchHomePath(this.section));
   }
   
   ngOnInit() {

@@ -24,7 +24,6 @@ import {
   QuestionBankSuiteStateService
 } from './question-bank-suite-state.service';
 import { FeatureKey, isEssayName, isQualifyingName, withoutEssayNames } from './essay-types';
-import { featureFromUrl } from './feature-hub';
 import { FeatureHubTabsComponent } from './feature-hub-tabs.component';
 import { AuthService } from '../../../shared/services/auth.service';
 
@@ -224,7 +223,7 @@ export class QuestionBankSuitePageComponent {
       const contextKey = seriesContext
         ? `${seriesContext.seriesId}:${seriesContext.slotId}:${seriesContext.exam}:${seriesContext.start}`
         : '';
-      const key = `${page}:${kind}:${id}:${this.featureKey()}:${contextKey}`;
+      const key = `${page}:${kind}:${id}:${contextKey}`;
       if (!state || page !== 'test-editor' || key === this.editorKey) return;
       this.editorKey = key;
       this.initializeTestDraft(id, kind, state.tests, state.masters, seriesContext);
@@ -513,9 +512,8 @@ export class QuestionBankSuitePageComponent {
       ...this.questionDraft,
       id: existingId || this.newId(),
       kind: this.kind(),
-      paper: this.scopedPaper(this.questionDraft.paper),
-      subject: this.scopedSubject(this.questionDraft.subject),
-      feature: this.featureKey(),
+      paper: this.isEssaySection() ? 'Essay' : this.questionDraft.paper,
+      subject: this.isEssaySection() ? 'Essay' : this.questionDraft.subject,
       en: englishHtml,
       hi: this.plainQuestionText(hindiHtml).trim() ? hindiHtml : '',
       options,
@@ -659,10 +657,10 @@ export class QuestionBankSuitePageComponent {
         kind,
         title: seriesContext?.title || '',
         exam: seriesContext?.exam || masters.exams[0] || '',
-        paper: this.defaultPaperForFeature(kind),
-        subject: this.defaultSubjectForFeature(),
-        optionalSubject: this.featureKey() === 'optional' ? (this.store.masters()?.optionals?.[0]?.name || '') : '',
-        optionalPaper: this.featureKey() === 'optional' ? 'Paper-I' : '',
+        optionalSubject: '',
+        optionalPaper: '',
+        paper: this.isEssaySection() ? 'Essay' : (kind === 'MAINS' ? (this.gsPapers()[0]?.name || '') : ''),
+        subject: this.isEssaySection() ? 'Essay' : (this.gsSubjects()[0] || ''),
         questionPaperPDF: '',
         questionPaperPDFHi: '',
         intro: '',
@@ -702,12 +700,9 @@ export class QuestionBankSuitePageComponent {
       id,
       kind: this.kind(),
       title: draft.title.trim(),
-      paper: this.scopedPaper(draft.paper),
-      subject: this.scopedSubject(draft.subject),
-      feature: this.featureKey(),
-      ...(this.featureKey() === 'optional'
-        ? {}
-        : { optionalSubject: '', optionalPaper: '' }),
+      paper: this.isEssaySection() ? 'Essay' : (this.paperScope() || draft.paper),
+      subject: this.isEssaySection() ? 'Essay' : draft.subject,
+      ...(this.isEssaySection() ? { optionalSubject: '', optionalPaper: '' } : {}),
       ...(seriesContext ? { seriesId: seriesContext.seriesId, seriesSlotId: seriesContext.slotId } : {})
     };
     this.store.update(state => {
@@ -1557,15 +1552,6 @@ export class QuestionBankSuitePageComponent {
     return kind === 'PRELIMS' ? 'Prelims' : 'Mains';
   }
 
-  testsPageTitle(): string {
-    const feature = this.featureKey();
-    if (feature === 'essay') return 'Essay Tests';
-    if (feature === 'qualifying') return 'Qualifying Tests';
-    if (feature === 'optional') return 'Optional Tests';
-    if (feature === 'prelims') return 'Prelims Tests';
-    return 'Mains Mentorship';
-  }
-
   showPaperFilter(): boolean {
     const feature = this.featureKey();
     return feature === 'mains' || feature === 'qualifying';
@@ -1661,28 +1647,7 @@ export class QuestionBankSuitePageComponent {
   }
 
   gsPapers(): Array<{ name: string; type?: string }> {
-    return (this.store.masters()?.papers || []).filter(paper =>
-      !isEssayPaper(paper.name) && paper.type !== 'ESSAY' && !isQualifyingName(paper.name)
-    );
-  }
-
-  qualifyingPapers(): Array<{ name: string; type?: string }> {
-    return (this.store.masters()?.papers || []).filter(paper => isQualifyingName(paper.name));
-  }
-
-  papersForFeature(): Array<{ name: string; type?: string }> {
-    const feature = this.featureKey();
-    if (feature === 'qualifying') return this.qualifyingPapers();
-    if (feature === 'essay') return [];
-    return this.gsPapers();
-  }
-
-  isQualifyingSection(): boolean {
-    return this.featureKey() === 'qualifying';
-  }
-
-  isOptionalSection(): boolean {
-    return this.featureKey() === 'optional';
+    return (this.store.masters()?.papers || []).filter(paper => !isEssayPaper(paper.name) && paper.type !== 'ESSAY');
   }
 
   private applyPaperScope(): void {
@@ -1702,11 +1667,6 @@ export class QuestionBankSuitePageComponent {
       this.featureKey.set(fromData);
       return;
     }
-    const fromUrl = featureFromUrl(this.router.url || '');
-    if (fromUrl) {
-      this.featureKey.set(fromUrl);
-      return;
-    }
     if (isEssayPaper(this.paperScope())) this.featureKey.set('essay');
     else if (this.kind() === 'PRELIMS') this.featureKey.set('prelims');
     else this.featureKey.set('mains');
@@ -1721,43 +1681,17 @@ export class QuestionBankSuitePageComponent {
   }
 
   private testListRoute(): string[] {
-    if (this.featureKey() === 'mains') {
+    if (!this.isEssaySection() && this.kind() === 'MAINS') {
       return ['/question-bank-suite', 'mains-mentorship'];
     }
     return [...this.suiteBase(), 'tests'];
   }
 
   private testEditorRoute(id: string): string[] {
-    if (this.featureKey() === 'mains') {
+    if (!this.isEssaySection() && this.kind() === 'MAINS') {
       return ['/question-bank-suite', 'mains-mentorship', id];
     }
     return [...this.suiteBase(), 'tests', id];
-  }
-
-  private defaultPaperForFeature(kind: QbankKind): string {
-    const feature = this.featureKey();
-    if (feature === 'essay') return 'Essay';
-    if (feature === 'qualifying') return this.qualifyingPapers()[0]?.name || 'Qualifying';
-    if (feature === 'optional') return '';
-    return kind === 'MAINS' ? (this.gsPapers()[0]?.name || '') : '';
-  }
-
-  private defaultSubjectForFeature(): string {
-    const feature = this.featureKey();
-    if (feature === 'essay') return 'Essay';
-    return this.gsSubjects()[0] || '';
-  }
-
-  private scopedPaper(paper?: string): string {
-    const feature = this.featureKey();
-    if (feature === 'essay') return 'Essay';
-    return this.paperScope() || paper || '';
-  }
-
-  private scopedSubject(subject?: string): string {
-    const feature = this.featureKey();
-    if (feature === 'essay') return 'Essay';
-    return subject || '';
   }
 
   private isEssayContent(paper?: string, subject?: string): boolean {
@@ -1768,25 +1702,25 @@ export class QuestionBankSuitePageComponent {
   }
 
   private matchesPickerScope(question: QbankQuestion): boolean {
+    if (this.isEssaySection()) {
+      return !question.optSubject;
+    }
     return this.matchesQuestionScope(question);
   }
 
   private matchesQuestionScope(question: QbankQuestion): boolean {
-    return this.matchesFeatureScope(question.paper, question.subject, question.optSubject, question['feature'] as string);
+    return this.matchesFeatureScope(question.paper, question.subject, question.optSubject);
   }
 
   private matchesTestScope(test: QbankTest): boolean {
-    return this.matchesFeatureScope(test.paper, test.subject, test.optionalSubject, test['feature'] as string);
+    return this.matchesFeatureScope(test.paper, test.subject, test.optionalSubject);
   }
 
-  private matchesFeatureScope(paper?: string, subject?: string, optionalSubject?: string, featureTag?: string): boolean {
-    const feature = this.featureKey();
-    if (featureTag === 'prelims' || featureTag === 'mains' || featureTag === 'essay' || featureTag === 'qualifying' || featureTag === 'optional') {
-      return featureTag === feature;
-    }
+  private matchesFeatureScope(paper?: string, subject?: string, optionalSubject?: string): boolean {
     const isEssay = this.isEssayContent(paper, subject);
     const isQualifying = isQualifyingName(paper) || isQualifyingName(subject);
     const hasOptional = !!(optionalSubject || '').trim();
+    const feature = this.featureKey();
     if (feature === 'essay') return isEssay;
     if (feature === 'qualifying') return isQualifying && !hasOptional;
     if (feature === 'optional') return hasOptional;
