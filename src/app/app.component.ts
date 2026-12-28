@@ -76,7 +76,6 @@ export class AppComponent implements OnInit, OnDestroy {
       filter(event => event instanceof NavigationEnd)
     ).subscribe((event: NavigationEnd) => {
       this.currentRoute.set(event.url);
-      this.syncExpandedMenusForRoute(event.urlAfterRedirects || event.url);
       if (this.authService.isLoggedIn()) {
         this.notificationService.startPolling();
         if (!this.notificationService.notifications().length) this.notificationService.load();
@@ -285,39 +284,6 @@ export class AppComponent implements OnInit, OnDestroy {
 
   isMenuExpanded(menuName: string): boolean {
     return this.expandedMenus().includes(menuName);
-  }
-
-  private syncExpandedMenusForRoute(url: string): void {
-    const path = url.split(/[?#]/)[0].replace(/\/+$/, '');
-    if (!path.startsWith('/question-bank-suite')) return;
-
-    const branch = path === '/question-bank-suite/prelims' || path.includes('/question-bank-suite/prelims/')
-      ? 'Prelims'
-      : path === '/question-bank-suite/mains' || path.includes('/question-bank-suite/mains/') ||
-        path.includes('/question-bank-suite/mains-')
-        ? 'Mains'
-        : path.includes('/setup') || path.includes('/master') || path.includes('/tags')
-          ? 'Setup'
-          : '';
-    if (!branch) return;
-
-    const suiteItem = this.authService.menuItems().find(item =>
-      item.path === '/question-bank-suite' || item.path === 'question-bank-suite'
-    );
-    const branchItem = suiteItem?.children?.find(item => {
-      const name = item.name.trim().toLowerCase();
-      return branch === 'Mains'
-        ? name === 'mains' || name === 'mains section'
-        : name === branch.toLowerCase();
-    });
-    const suiteName = suiteItem?.name || 'Question Bank Suite';
-    const branchName = branchItem?.name || branch;
-    const suiteGroups = [suiteName, 'Prelims', 'Mains', 'Mains Section', 'Setup'];
-    this.expandedMenus.update(expandedMenus => [
-      ...expandedMenus.filter(name => !suiteGroups.includes(name)),
-      suiteName,
-      branchName
-    ]);
   }
 
   getSiblingMenuNames(items: MenuItem[], menuName: string): string[] {

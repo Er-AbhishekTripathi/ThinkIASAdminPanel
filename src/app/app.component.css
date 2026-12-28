@@ -437,17 +437,11 @@
   flex: 1;
   width: 100%;
   min-width: 0;
-  padding: 1rem;
+  padding: 1.8rem;
   background: var(--admin-canvas, #f4f7fb);
   overflow-y: auto;
-  overflow-x: hidden;
-  scrollbar-width: none;
-  -ms-overflow-style: none;
+  overflow-x: auto;
   transition: all 0.3s ease;
-}
-
-.content-area::-webkit-scrollbar {
-  display: none;
 }
 
 .app-sidenav .submenu button.nav-parent.exam-section-parent,
@@ -502,8 +496,8 @@
 }
 
 .content-wrapper.suite-content-wrapper {
-  height: auto;
-  overflow: visible;
+  height: 100%;
+  overflow: auto;
 }
 
 .content-wrapper > * {

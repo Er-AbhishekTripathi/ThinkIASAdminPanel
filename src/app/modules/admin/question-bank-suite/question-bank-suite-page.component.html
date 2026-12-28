@@ -266,7 +266,7 @@
 
   <section class="page" *ngIf="page() === 'tests'">
     <div class="page-title">
-      <div><h2>{{ isEssaySection() ? 'Essay Tests' : kind() === 'MAINS' ? 'Mains Mentorship' : kindLabel(kind()) + ' Tests' }}</h2><p>Build and manage tests using questions in this suite.</p></div>
+      <div><h2>{{ testsPageTitle() }}</h2><p>Build and manage tests using questions in this suite.</p></div>
       <div>
         <button *ngIf="isEssaySection()" type="button" class="button" (click)="beginQuestion()">Add question</button>
         <button type="button" class="button primary" (click)="createTest()">Create test</button>
@@ -278,7 +278,7 @@
         <input class="search" name="testSearch" [(ngModel)]="testSearch" placeholder="Search tests">
         <select name="testExamFilter" [(ngModel)]="testExamFilter"><option value="">All exams</option><option *ngFor="let exam of store.masters()?.exams || []" [value]="exam">{{ exam }}</option></select>
         <select name="testStatusFilter" [(ngModel)]="testStatusFilter"><option value="">Active tests</option><option value="draft">Draft</option><option value="live">Live</option><option value="completed">Completed</option></select>
-        <select name="testPaperFilter" [(ngModel)]="testPaperFilter" *ngIf="showPaperFilter()"><option value="">All papers</option><option *ngFor="let paper of gsPapers()" [value]="paper.name">{{ paper.name }}</option></select>
+        <select name="testPaperFilter" [(ngModel)]="testPaperFilter" *ngIf="showPaperFilter()"><option value="">All papers</option><option *ngFor="let paper of papersForFeature()" [value]="paper.name">{{ paper.name }}</option></select>
         <select name="testOptionalFilter" [(ngModel)]="testOptionalFilter" *ngIf="showOptionalFilter()"><option value="">All optionals</option><option *ngFor="let optional of store.masters()?.optionals || []" [value]="optional.name">{{ optional.name }}</option></select>
         <span class="muted">{{ testsForKind().length }} tests</span>
       </div>
@@ -357,11 +357,12 @@
     <ng-container *ngIf="testDraft; else missingTest">
       <div class="page-title">
         <div>
-          <h2>{{ testDraft.id ? 'Edit test' : testSeriesContext() ? 'Create test for series' : 'Create test' }}</h2>
+          <h2>{{ testDraft.id ? 'Edit test' : testSeriesContext() ? 'Create test for series' : 'Create ' + kindLabel(kind()) + ' test' }}</h2>
           <p>{{ kindLabel(kind()) }} test setup.</p>
         </div>
         <button type="button" class="button" (click)="backToTests()">Back to tests</button>
       </div>
+      <app-feature-hub-tabs [feature]="featureKey()"></app-feature-hub-tabs>
       <form class="panel" (ngSubmit)="saveTest()">
         <p class="info-box" *ngIf="isTestFrozen()">Live and completed tests are read-only.</p>
         <p class="info-box" *ngIf="testSeriesContext()">
@@ -372,14 +373,14 @@
           <label class="field wide"><span>Test title *</span><input name="testTitle" [(ngModel)]="testDraft.title" required></label>
           <label class="field"><span>Exam</span><select name="testExam" [(ngModel)]="testDraft.exam"><option *ngFor="let exam of store.masters()?.exams || []" [value]="exam">{{ exam }}</option></select></label>
           <label class="field" *ngIf="!isEssaySection()"><span>Subject</span><select name="testSubject" [(ngModel)]="testDraft.subject"><option *ngFor="let subject of gsSubjects()" [value]="subject">{{ subject }}</option></select></label>
-          <label class="field" *ngIf="kind() === 'MAINS' && !isEssaySection()"><span>Paper</span><select name="testPaper" [(ngModel)]="testDraft.paper"><option *ngFor="let paper of gsPapers()" [value]="paper.name">{{ paper.name }}</option></select></label>
+          <label class="field" *ngIf="kind() === 'MAINS' && !isEssaySection() && !isOptionalSection()"><span>Paper</span><select name="testPaper" [(ngModel)]="testDraft.paper"><option *ngFor="let paper of papersForFeature()" [value]="paper.name">{{ paper.name }}</option></select></label>
           <label class="field"><span>Duration (minutes)</span><input name="duration" type="number" min="1" [(ngModel)]="testDraft.duration"></label>
           <label class="field"><span>Start date / time</span><input name="start" type="datetime-local" [(ngModel)]="testDraft.start"></label>
           <label class="field"><span>End date / time</span><input name="end" type="datetime-local" [(ngModel)]="testDraft.end"></label>
           <label class="field"><span>Marks per question</span><input name="marksPerQ" type="number" min="0" step="0.25" [(ngModel)]="testDraft.marksPerQ"></label>
           <label class="field" *ngIf="kind() === 'PRELIMS'"><span>Negative marks</span><input name="negativeMarks" type="number" min="0" step="0.01" [(ngModel)]="testDraft.negMarks"></label>
-          <label class="field" *ngIf="!isEssaySection()"><span>Optional subject</span><select name="optionalSubject" [(ngModel)]="testDraft.optionalSubject"><option value="">None</option><option *ngFor="let optional of store.masters()?.optionals || []" [value]="optional.name">{{ optional.name }}</option></select></label>
-          <label class="field" *ngIf="!isEssaySection() && testDraft.optionalSubject"><span>Optional paper</span><select name="optionalPaper" [(ngModel)]="testDraft.optionalPaper"><option>Paper-I</option><option>Paper-II</option></select></label>
+          <label class="field" *ngIf="isOptionalSection()"><span>Optional subject *</span><select name="optionalSubject" [(ngModel)]="testDraft.optionalSubject" required><option *ngFor="let optional of store.masters()?.optionals || []" [value]="optional.name">{{ optional.name }}</option></select></label>
+          <label class="field" *ngIf="isOptionalSection()"><span>Optional paper</span><select name="optionalPaper" [(ngModel)]="testDraft.optionalPaper"><option>Paper-I</option><option>Paper-II</option></select></label>
           <label class="field"><span>Status</span><select name="testStatus" [(ngModel)]="testDraft.status"><option value="draft">Draft</option><option value="live">Live</option><option value="completed">Completed</option></select></label>
         </div>
         <div class="form-grid">

@@ -12,11 +12,7 @@ import { FeatureHubCard, featureFromUrl, featureHubCards, isFeatureCardActive } 
   standalone: true,
   imports: [CommonModule, RouterLink, MatIconModule],
   template: `
-    <section
-      class="essay-management-grid"
-      [class.four-cards]="cards().length === 4"
-      *ngIf="cards().length"
-      aria-label="Feature management sections">
+    <section class="essay-management-grid" *ngIf="cards().length" aria-label="Feature management sections">
       <a
         class="essay-management-card"
         *ngFor="let card of cards()"
@@ -55,7 +51,6 @@ export class FeatureHubTabsComponent {
   isActive(card: FeatureHubCard): boolean {
     return isFeatureCardActive(this.url() || '', card);
   }
-
 
   openCard(event: Event, card: FeatureHubCard): void {
     event.preventDefault();

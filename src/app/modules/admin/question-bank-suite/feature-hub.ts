@@ -38,21 +38,12 @@ export function featureFromUrl(url: string): FeatureKey | null {
   return null;
 }
 
-export function featureBranchHomePath(section?: string, feature?: string): string {
-  if (feature === 'prelims' || section === 'pre') return '/question-bank-suite/prelims/tests';
-  switch (section) {
-    case 'essay': return '/question-bank-suite/mains/essay/tests';
-    case 'qualifying': return '/question-bank-suite/mains/qualifying/tests';
-    case 'optional': return '/question-bank-suite/mains/optional/tests';
-    default: return '/question-bank-suite/mains-mentorship';
-  }
-}
-
 export function featureHubCards(feature: FeatureKey): FeatureHubCard[] {
   const label = featureLabel(feature);
   const base = featureBase(feature);
   if (feature === 'mains') {
     return [
+      { key: 'main-test', title: 'Main Test', hint: `Create and manage ${label} tests`, icon: 'quiz', link: ['/question-bank-suite', 'mains-mentorship'] },
       { key: 'answer-writing', title: 'Answer Writing', hint: `Manage ${label} answer exercises`, icon: 'description', link: [...base, 'mentorship-answer-writing'] },
       { key: 'study-materials', title: 'Study Materials', hint: `Manage ${label} study resources`, icon: 'library_books', link: [...base, 'mentorship-study-materials'] },
       { key: 'mentorship-sessions', title: 'Mentorship Sessions', hint: `Schedule ${label} mentorship sessions`, icon: 'groups', link: [...base, 'mentorship-sessions'] },

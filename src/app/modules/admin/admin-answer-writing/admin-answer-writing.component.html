@@ -1,7 +1,8 @@
     <div class="admin-container">
+      <app-feature-hub-tabs></app-feature-hub-tabs>
       <button type="button" class="admin-section-back-button" (click)="goBack()">
         <i class="fa fa-arrow-left" aria-hidden="true"></i>
-        Back to Branch home page
+        Back
       </button>
       
       <!-- ==========================================
@@ -12,8 +13,8 @@
           <div class="header-left">
             <i class="fas fa-pen-fancy header-icon"></i>
             <div>
-              <h1>{{ essayMode ? 'Essay Answer Writing' : 'Daily Answer Writing' }}</h1>
-              <p class="header-subtitle">{{ essayMode ? 'Manage Essay exercises and review student submissions' : 'Manage exercises and review student submissions' }}</p>
+              <h1>{{ essayCategory === 'essay' ? 'Essay Answer Writing' : essayCategory === 'optional' ? 'Optional Answer Writing' : essayCategory === 'qualifying' ? 'Qualifying Answer Writing' : essayCategory === 'pre' ? 'Prelims Answer Writing' : 'Daily Answer Writing' }}</h1>
+              <p class="header-subtitle">Manage {{ essayCategory === 'pre' ? 'Prelims' : essayCategory === 'mains' ? 'Mains' : essayCategory }} exercises and review student submissions</p>
             </div>
           </div>
           <button 

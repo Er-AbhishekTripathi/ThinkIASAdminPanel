@@ -9,10 +9,6 @@
   margin: 0 0 16px;
 }
 
-.essay-management-grid.four-cards {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-}
-
 .essay-management-card {
   display: grid;
   grid-template-columns: 38px minmax(0, 1fr) 18px;
@@ -62,10 +58,12 @@
 }
 
 .essay-card-copy strong {
+  overflow: hidden;
   color: #17324d;
   font-size: 12px;
   line-height: 1.25;
-  overflow-wrap: anywhere;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .essay-card-copy small {
@@ -95,5 +93,4 @@
   .essay-management-grid {
     grid-template-columns: 1fr;
   }
-
 }
