@@ -92,7 +92,7 @@ export class MeetingAdminComponent implements OnInit {
       return;
     }
     
-    this.meetingService.createMeeting(this.newMeeting).subscribe({
+    this.meetingService.createMeeting({ ...this.newMeeting, audience: this.audience }).subscribe({
       next: (response) => {
         this.closeCreateModal();
         this.resetNewMeetingForm();

@@ -99,7 +99,7 @@ export class AdminAnswerWritingComponent implements OnInit, OnDestroy {
   private route = inject(ActivatedRoute);
   private location = inject(Location);
   essayMode = false;
-  essayCategory: 'mains' | 'essay' | 'qualifying' | 'optional' = 'mains';
+  essayCategory: 'pre' | 'mains' | 'essay' | 'qualifying' | 'optional' = 'mains';
 
   goBack(): void {
     this.location.back();
@@ -209,11 +209,11 @@ export class AdminAnswerWritingComponent implements OnInit, OnDestroy {
     this.route.data.subscribe(data => {
       const section = data['section'];
       this.essayMode = section === 'essay';
-      this.essayCategory = section === 'essay' || section === 'qualifying' || section === 'optional'
+      this.essayCategory = section === 'essay' || section === 'qualifying' || section === 'optional' || section === 'pre'
         ? section
         : 'mains';
+      this.loadExercises();
     });
-    this.loadExercises();
     this.setupSearchFilter();
     this.loadMainsQuestionBank();
   }
