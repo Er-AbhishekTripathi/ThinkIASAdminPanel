@@ -3,12 +3,13 @@ import { CommonModule, Location } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MatDialog, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { ActivatedRoute } from '@angular/router';
+import { FeatureHubTabsComponent } from '../question-bank-suite/feature-hub-tabs.component';
 import { Meeting, CreateMeetingRequest, UpdateMeetingRequest, MeetingService } from '../../../shared/services/meeting.service';
 
 @Component({
   selector: 'app-meeting-admin',
   standalone: true,
-  imports: [CommonModule, FormsModule, MatDialogModule],
+  imports: [CommonModule, FormsModule, MatDialogModule, FeatureHubTabsComponent],
   templateUrl: './meeting-admin.component.html',
   styleUrls: ['./meeting-admin.component.css']
 })
@@ -38,7 +39,7 @@ export class MeetingAdminComponent implements OnInit {
     meetingLink: '',
     audience: 'pre'
   };
-  audience: 'pre' | 'mains' | 'essay' = 'pre';
+  audience: 'pre' | 'mains' | 'essay' | 'qualifying' | 'optional' = 'pre';
 
   editMeeting: UpdateMeetingRequest = {};
   editHistoryMeeting: UpdateMeetingRequest = {};
@@ -58,9 +59,10 @@ export class MeetingAdminComponent implements OnInit {
   
   ngOnInit() {
     this.route.data.subscribe((data) => {
-      this.audience = data['audience'] === 'essay'
-        ? 'essay'
-        : data['audience'] === 'mains' ? 'mains' : 'pre';
+      const audience = data['audience'];
+      this.audience = audience === 'mains' || audience === 'essay' || audience === 'qualifying' || audience === 'optional'
+        ? audience
+        : 'pre';
       this.newMeeting.audience = this.audience;
       this.loadMeetings();
     });
@@ -90,7 +92,7 @@ export class MeetingAdminComponent implements OnInit {
       return;
     }
     
-    this.meetingService.createMeeting(this.newMeeting).subscribe({
+    this.meetingService.createMeeting({ ...this.newMeeting, audience: this.audience }).subscribe({
       next: (response) => {
         this.closeCreateModal();
         this.resetNewMeetingForm();

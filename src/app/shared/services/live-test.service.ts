@@ -10,6 +10,7 @@ export interface LiveTest {
   titleHi?: string;
   type: 'Full-Length' | 'Sectional';
   subject: string;
+  section?: 'pre' | 'mains' | 'essay' | 'qualifying' | 'optional';
   description?: string;
   descriptionHi?: string;
   questionPaperPDF?: string;
@@ -65,7 +66,7 @@ export class LiveTestService {
   getAllLiveTests(params?: {
     search?: string;
     status?: string;
-    section?: 'mains' | 'essay';
+    section?: 'pre' | 'mains' | 'essay' | 'qualifying' | 'optional';
     fromDate?: string;
     toDate?: string;
     page?: number;

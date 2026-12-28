@@ -26,6 +26,7 @@ import { ConfirmDialogService } from '../../../shared/services/confirm-dialog.se
 import { QuestionUsageInfoDialogComponent } from '../../../shared/components/question-usage-info-dialog/question-usage-info-dialog.component';
 import { TestSeriesIntroductionDialogComponent } from '../../../shared/components/test-series-introduction-dialog/test-series-introduction-dialog.component';
 import { ReopenExamDialogComponent } from '../../tests/reopen-exam-dialog/reopen-exam-dialog.component';
+import { FeatureHubTabsComponent } from '../question-bank-suite/feature-hub-tabs.component';
 
 const seriesDateFormatter = new Intl.DateTimeFormat('en-CA', {
   timeZone: 'Asia/Kolkata',
@@ -54,7 +55,8 @@ const seriesDateFormatter = new Intl.DateTimeFormat('en-CA', {
     MatNativeDateModule,
     MatChipsModule,
     MatTooltipModule,
-    CKEditorModule
+    CKEditorModule,
+    FeatureHubTabsComponent
   ],
   templateUrl: './prelims-test-series.component.html',
   styleUrls: ['./prelims-test-series.component.css']

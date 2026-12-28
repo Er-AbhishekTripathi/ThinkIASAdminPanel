@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { DirectoryService } from '../../../shared/services/directory.service';
 import { DirectoryItem } from '../../../core/models/directory.model';
 import { ActivatedRoute } from '@angular/router';
+import { FeatureHubTabsComponent } from '../question-bank-suite/feature-hub-tabs.component';
 
 interface BreadcrumbItem {
   name: string;
@@ -14,7 +15,7 @@ interface BreadcrumbItem {
 @Component({
   selector: 'app-directory-master',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, FeatureHubTabsComponent],
   templateUrl: './directory-master.component.html',
   styleUrls: ['./directory-master.component.css']
 })
@@ -51,7 +52,7 @@ export class DirectoryMasterComponent implements OnInit {
   // Messages
   errorMessage = '';
   successMessage = '';
-  section: 'pre' | 'mains' | 'essay' = 'pre';
+  section: 'pre' | 'mains' | 'essay' | 'qualifying' | 'optional' = 'pre';
   
   constructor(private directoryService: DirectoryService, private route: ActivatedRoute, private location: Location) {}
 
@@ -61,9 +62,10 @@ export class DirectoryMasterComponent implements OnInit {
   
   ngOnInit() {
     this.route.data.subscribe((data) => {
-      this.section = data['section'] === 'essay'
-        ? 'essay'
-        : data['section'] === 'mains' ? 'mains' : 'pre';
+      const section = data['section'];
+      this.section = section === 'mains' || section === 'essay' || section === 'qualifying' || section === 'optional'
+        ? section
+        : 'pre';
       this.currentItem = null;
       this.navigationHistory = [];
       this.loadDirectoryTree();

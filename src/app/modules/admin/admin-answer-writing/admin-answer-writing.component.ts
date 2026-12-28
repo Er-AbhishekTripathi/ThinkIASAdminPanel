@@ -27,6 +27,7 @@ import { MainsQuestion, MainsQuestionService } from '../../../shared/services/ma
 import { FormsModule } from '@angular/forms';
 import { LanguageService } from '../../../shared/i18n/language.service';
 import { ActivatedRoute } from '@angular/router';
+import { FeatureHubTabsComponent } from '../question-bank-suite/feature-hub-tabs.component';
 
 // ============================================
 // VALIDATORS
@@ -88,7 +89,8 @@ interface ModelAnswerData {
     MatChipsModule,
     MatDividerModule,
     MatProgressSpinnerModule,
-    MatBadgeModule
+    MatBadgeModule,
+    FeatureHubTabsComponent
   ],
   templateUrl: './admin-answer-writing.component.html',
   styleUrls: ['./admin-answer-writing.component.css']
@@ -97,12 +99,11 @@ export class AdminAnswerWritingComponent implements OnInit, OnDestroy {
   private route = inject(ActivatedRoute);
   private location = inject(Location);
   essayMode = false;
-  essayCategory: 'mains' | 'essay' = 'mains';
-  
+  essayCategory: 'pre' | 'mains' | 'essay' | 'qualifying' | 'optional' = 'mains';
+
   goBack(): void {
     this.location.back();
   }
-
   // ============================================
   // VIEW CHILDREN
   // ============================================
@@ -206,10 +207,13 @@ export class AdminAnswerWritingComponent implements OnInit, OnDestroy {
   // ============================================
   ngOnInit() {
     this.route.data.subscribe(data => {
-      this.essayMode = data['section'] === 'essay';
-      this.essayCategory = this.essayMode ? 'essay' : 'mains';
+      const section = data['section'];
+      this.essayMode = section === 'essay';
+      this.essayCategory = section === 'essay' || section === 'qualifying' || section === 'optional' || section === 'pre'
+        ? section
+        : 'mains';
+      this.loadExercises();
     });
-    this.loadExercises();
     this.setupSearchFilter();
     this.loadMainsQuestionBank();
   }
