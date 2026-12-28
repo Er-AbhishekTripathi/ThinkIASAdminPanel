@@ -584,9 +584,7 @@
     font-size: 1.1rem;
   }
 
-  .content-area {
-    padding: 1.2rem;
-  }
+  .content-area { padding: 1rem; }
 }
 
 @media (max-width: 768px) {
@@ -600,9 +598,7 @@
     padding: 0.5rem;
   }
 
-  .content-area {
-    padding: 1rem;
-  }
+  .content-area { padding: 0.75rem; }
 }
 
 /* ============================

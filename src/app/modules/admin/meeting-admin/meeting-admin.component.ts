@@ -5,6 +5,7 @@ import { MatDialog, MatDialogModule, MatDialogRef } from '@angular/material/dial
 import { ActivatedRoute } from '@angular/router';
 import { FeatureHubTabsComponent } from '../question-bank-suite/feature-hub-tabs.component';
 import { Meeting, CreateMeetingRequest, UpdateMeetingRequest, MeetingService } from '../../../shared/services/meeting.service';
+import { featureBranchHomePath } from '../question-bank-suite/feature-hub';
 
 @Component({
   selector: 'app-meeting-admin',

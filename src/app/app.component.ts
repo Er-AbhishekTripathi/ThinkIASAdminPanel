@@ -90,6 +90,7 @@ export class AppComponent implements OnInit, OnDestroy {
   }
 
   ngOnInit() {
+    this.syncExpandedMenusForRoute(this.router.url);
     if (this.authService.isLoggedIn()) {
       this.notificationService.load();
       this.notificationService.startPolling();

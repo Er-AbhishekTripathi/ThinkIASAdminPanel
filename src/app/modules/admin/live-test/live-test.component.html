@@ -26,6 +26,7 @@
       </button>
     </div>
   </header>
+  <app-feature-hub-tabs></app-feature-hub-tabs>
 
   <!-- Tabs -->
   <mat-tab-group [(selectedIndex)]="selectedTab" (selectedIndexChange)="$event === 1 && !submissionsTitle && loadAllSubmissions()" 

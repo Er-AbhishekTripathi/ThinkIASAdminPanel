@@ -4,8 +4,8 @@
   border-radius: 16px;
   box-shadow: 0 8px 40px rgba(0, 0, 0, 0.08);
   overflow: hidden;
-  max-width: 1400px;
-  margin: 20px auto;
+  max-width: none;
+  margin: 0;
   font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
   min-height: 80vh;
 }
@@ -17,7 +17,7 @@
 .meeting-header {
   background: linear-gradient(135deg, #047857 0%, #10b981 100%);
   color: white;
-  padding: 28px 40px;
+  padding: 28px 22px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -65,7 +65,7 @@
 
 /* Messages */
 .messages-container {
-  padding: 0 40px;
+  padding: 0 22px;
   margin-top: 20px;
 }
 
@@ -156,7 +156,7 @@
 
 /* Meetings Sections */
 .meetings-section {
-  padding: 30px 40px;
+  padding: 30px 22px;
 }
 
 .meetings-section + .meetings-section {
@@ -624,7 +624,7 @@ textarea.form-control {
 /* Responsive Design */
 @media (max-width: 992px) {
   .meeting-container {
-    margin: 10px;
+    margin: 0;
   }
   
   .meeting-header {

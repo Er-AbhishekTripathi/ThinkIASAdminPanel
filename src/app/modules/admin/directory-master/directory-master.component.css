@@ -4,8 +4,8 @@
   border-radius: 16px;
   box-shadow: 0 8px 40px rgba(0, 0, 0, 0.08);
   overflow: hidden;
-  max-width: 1400px;
-  margin: 20px auto;
+  max-width: none;
+  margin: 0;
   font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
   min-height: 80vh;
 }
@@ -14,7 +14,7 @@
 .explorer-header {
   background: linear-gradient(135deg, #6a11cb 0%, #2575fc 100%);
   color: white;
-  padding: 28px 40px;
+  padding: 28px 22px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -127,7 +127,7 @@
 
 /* Messages */
 .messages-container {
-  padding: 0 40px;
+  padding: 0 22px;
   margin-top: 20px;
 }
 
@@ -183,7 +183,7 @@
 /* Breadcrumb Styles */
 .breadcrumb {
   background: linear-gradient(to right, #f8fafc, #f1f5f9);
-  padding: 20px 40px;
+  padding: 20px 22px;
   border-bottom: 1px solid #e2e8f0;
   display: flex;
   justify-content: space-between;
@@ -308,7 +308,8 @@
 }
 
 .content-pane {
-  padding: 0 40px;
+  padding: 0 22px;
+  margin-top: 20px;
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
   gap: 24px;
@@ -891,7 +892,7 @@
 
 @media (max-width: 992px) {
   .directory-container {
-    margin: 10px;
+    margin: 0;
   }
   
   .explorer-header {
