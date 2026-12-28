@@ -1,5 +1,6 @@
 import { Component, inject, signal, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { HttpClient } from '@angular/common/http';
 import { FormBuilder, FormGroup, Validators, ReactiveFormsModule, FormControl } from '@angular/forms';
 import { MatDialogRef, MAT_DIALOG_DATA, MatDialogModule } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -11,13 +12,24 @@ import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatCheckboxModule } from '@angular/material/checkbox';
+import { MatDatepickerModule } from '@angular/material/datepicker';
+import { MatNativeDateModule } from '@angular/material/core';
+import { CKEditorModule } from '@ckeditor/ckeditor5-angular';
+import ClassicEditor from '@ckeditor/ckeditor5-build-classic';
 import { TestService } from '../../../shared/services/test.service';
 import { QuestionService } from '../../../shared/services/question.service';
+import { MainsQuestionService } from '../../../shared/services/mains-question.service';
+import { TagService } from '../../../shared/services/tag.service';
 import { FormsModule } from '@angular/forms';
+import { environment } from '../../../../environment/environment';
+import { QuestionBankSuiteStateService } from '../../admin/question-bank-suite/question-bank-suite-state.service';
 
 interface Question {
   _id: string;
   uid: string;
+  exam?: string;
+  subject?: string;
+  paper?: string;
   question: {
     english: string;
     hindi: string;
@@ -42,6 +54,7 @@ interface Question {
 interface Tag {
   _id: string;
   tag: string;
+  types?: string;
   questionCount: number;
 }
 
@@ -61,7 +74,10 @@ interface Tag {
     MatSnackBarModule,
     MatProgressSpinnerModule,
     MatTooltipModule,
-    MatCheckboxModule
+    MatCheckboxModule,
+    MatDatepickerModule,
+    MatNativeDateModule,
+    CKEditorModule
   ],
   templateUrl: './create-test-dialog.component.html',
   styleUrl: './create-test-dialog.component.css'
@@ -70,9 +86,13 @@ export class CreateTestDialogComponent implements OnInit {
   private fb = inject(FormBuilder);
   private testService = inject(TestService);
   private questionService = inject(QuestionService);
+  private mainsQuestionService = inject(MainsQuestionService);
+  private tagService = inject(TagService);
   private snackBar = inject(MatSnackBar);
   private dialogRef = inject(MatDialogRef<CreateTestDialogComponent>);
   private data = inject(MAT_DIALOG_DATA);
+  private http = inject(HttpClient);
+  private qbankStore = inject(QuestionBankSuiteStateService);
 
   testForm: FormGroup;
   isEdit = signal(false);
@@ -93,10 +113,33 @@ export class CreateTestDialogComponent implements OnInit {
   showAddByUid = signal(false);
   uidTextareaValue = signal('');
   uidProcessingStatus = signal<'idle' | 'loading' | 'success' | 'error'>('idle');
+  showAddByType = signal(false);
+  selectedQuestionType = signal('');
   
   // Question selection
   selectedQuestions = signal<Question[]>([]);
   temporarilySelectedUids = signal<string[]>([]);
+  usageByQuestion = signal<Map<string, string[]>>(new Map());
+  questionMetaByUid = signal<Map<string, { exam?: string; subject?: string; paper?: string }>>(new Map());
+  readonly hours = Array.from({ length: 24 }, (_, hour) => this.padZero(hour));
+  readonly minutes = Array.from({ length: 60 }, (_, minute) => this.padZero(minute));
+  public Editor = ClassicEditor;
+  public editorConfig = {
+    toolbar: [
+      'heading', '|',
+      'bold', 'italic', '|',
+      'bulletedList', 'numberedList', '|',
+      'insertTable', 'blockQuote', '|',
+      'undo', 'redo'
+    ],
+    table: {
+      contentToolbar: ['tableColumn', 'tableRow', 'mergeTableCells']
+    }
+  };
+
+  get isMainsSeries(): boolean {
+    return this.data?.seriesKind === 'mains';
+  }
 
   constructor() {
     this.isEdit.set(!!this.data?.test);
@@ -108,15 +151,65 @@ export class CreateTestDialogComponent implements OnInit {
   now.setSeconds(0, 0);
   const startTime = now;
   const endTime = new Date(startTime.getTime() + 60 * 60 * 1000); // 1 hour duration
-  
-  const formattedStartDate = this.formatDateTimeForInput(startTime);
-  const formattedEndDate = this.formatDateTimeForInput(endTime);
-  
-  this.testForm.patchValue({ 
-    startTime: formattedStartDate,
-    endTime: formattedEndDate 
-  });
+
+  this.setScheduleValues(startTime, endTime);
 }
+
+  private setScheduleValues(startTime: Date, endTime: Date) {
+    this.testForm.patchValue({
+      startTime: this.formatDateTimeForInput(startTime),
+      startDate: this.dateOnly(startTime),
+      startHour: this.padZero(startTime.getHours()),
+      startMinute: this.padZero(startTime.getMinutes()),
+      endTime: this.formatDateTimeForInput(endTime),
+      endDate: this.dateOnly(endTime),
+      endHour: this.padZero(endTime.getHours()),
+      endMinute: this.padZero(endTime.getMinutes())
+    });
+  }
+
+  private dateOnly(date: Date): Date {
+    return new Date(date.getFullYear(), date.getMonth(), date.getDate());
+  }
+
+  getToday(): Date {
+    return this.dateOnly(new Date());
+  }
+
+  getMinStartDate(): Date | null {
+    return this.isEdit() || this.data?.startTime ? null : this.getToday();
+  }
+
+  getMinEndDate(): Date | null {
+    const startDate = this.testForm?.get('startDate')?.value;
+    return startDate instanceof Date ? this.dateOnly(startDate) : null;
+  }
+
+  private updateCombinedDateTime(kind: 'start' | 'end') {
+    const prefix = kind === 'start' ? 'start' : 'end';
+    const date = this.testForm.get(`${prefix}Date`)?.value;
+    const hour = this.testForm.get(`${prefix}Hour`)?.value;
+    const minute = this.testForm.get(`${prefix}Minute`)?.value;
+
+    if (!(date instanceof Date) || hour === null || minute === null || hour === '' || minute === '') {
+      this.testForm.get(`${prefix}Time`)?.setValue('', { emitEvent: false });
+      return;
+    }
+
+    const selectedDateTime = new Date(date);
+    selectedDateTime.setHours(Number(hour), Number(minute), 0, 0);
+    this.testForm.get(`${prefix}Time`)?.setValue(this.formatDateTimeForInput(selectedDateTime), { emitEvent: false });
+  }
+
+  onStartScheduleChange() {
+    this.updateCombinedDateTime('start');
+    this.onDateTimeChange();
+  }
+
+  onEndScheduleChange() {
+    this.updateCombinedDateTime('end');
+    this.testForm.get('endTime')?.updateValueAndValidity();
+  }
 
   private formatDateTimeForInput(date: Date): string {
     const year = date.getFullYear();
@@ -125,13 +218,6 @@ export class CreateTestDialogComponent implements OnInit {
     const hours = this.padZero(date.getHours());
     const minutes = this.padZero(date.getMinutes());
     return `${year}-${month}-${day}T${hours}:${minutes}`;
-  }
-
-  getMinDateTime(): string {
-    if (this.isEdit() || this.data?.startTime) {
-      return '';
-    }
-    return this.formatDateTimeForInput(new Date());
   }
 
   private padZero(num: number): string {
@@ -157,10 +243,7 @@ export class CreateTestDialogComponent implements OnInit {
     this.snackBar.open('Start time cannot be in the past', 'Close', { duration: 3000 });
     const minTime = new Date();
     minTime.setSeconds(0, 0);
-    this.testForm.patchValue({ 
-      startTime: this.formatDateTimeForInput(minTime),
-      endTime: this.formatDateTimeForInput(new Date(minTime.getTime() + 60 * 60 * 1000)) // Set default end time
-    });
+    this.setScheduleValues(minTime, new Date(minTime.getTime() + 60 * 60 * 1000));
   }
   
   // Trigger endTime validation when startTime changes
@@ -175,9 +258,16 @@ export class CreateTestDialogComponent implements OnInit {
     description: [''],
     startTime: ['', [Validators.required, this.futureDateValidator.bind(this)]],
     endTime: ['', [Validators.required, this.endTimeValidator.bind(this)]], // Add this
+    startDate: [null, Validators.required],
+    startHour: ['', Validators.required],
+    startMinute: ['', Validators.required],
+    endDate: [null, Validators.required],
+    endHour: ['', Validators.required],
+    endMinute: ['', Validators.required],
     duration: ['', [Validators.required, Validators.min(1)]],
     marksPerQuestion: [1, [Validators.required, Validators.min(1)]],
-    negativeMarks: [0, [Validators.min(0)]]
+    negativeMarks: [0, [Validators.min(0)]],
+    subject: ['']
   });
 }
 
@@ -196,31 +286,116 @@ endTimeValidator(control: FormControl): { [key: string]: any } | null {
   return null;
 }
 
+  subjectOptions(): string[] {
+    return (this.qbankStore.masters()?.subjects || []).filter(subject => subject.trim().toLowerCase() !== 'essay');
+  }
+
   ngOnInit() {
+    this.qbankStore.initialize();
+    this.loadUsageSources();
     this.loadAvailableQuestions().then(() => {
+      this.loadTags();
       if (this.isEdit()) {
         this.populateForm(this.data.test);
       } else {
         if (this.data.startTime) {
           const start = new Date(this.data.startTime);
           const end = new Date(this.data.endTime || start.getTime() + (this.data.duration || 60) * 60000);
-          this.testForm.patchValue({ startTime: this.formatDateTimeForInput(start), endTime: this.formatDateTimeForInput(end), duration: this.data.duration || 60, title: this.data.title || '' });
+          this.setScheduleValues(start, end);
+          this.testForm.patchValue({ duration: this.data.duration || 60, title: this.data.title || '' });
         } else {
           this.setDefaultDateTime();
         }
       }
     });
-    this.loadTags();
+  }
+
+  private mergeUsage(questionIds: unknown, label: string): void {
+    if (!Array.isArray(questionIds) || !label) return;
+    const usage = new Map(this.usageByQuestion());
+    for (const uid of questionIds) {
+      if (typeof uid !== 'string') continue;
+      const labels = usage.get(uid) || [];
+      if (!labels.includes(label)) labels.push(label);
+      usage.set(uid, labels);
+    }
+    this.usageByQuestion.set(usage);
+  }
+
+  private loadUsageSources(): void {
+    const kind = this.data?.seriesKind === 'mains' ? 'mains' : 'pre';
+
+    this.testService.getAllTests(kind).subscribe({
+      next: (tests: any[]) => tests.forEach(test =>
+        this.mergeUsage(test.questionUids, `Test: ${test.title || test._id}`))
+    });
+
+    const seriesEndpoint = kind === 'mains' ? '/mains-ts' : '/prelims-ts';
+    this.http.get<{ data?: any[] }>(
+      `${environment.apiUrl}${seriesEndpoint}/admin`,
+      { params: { limit: 500 } }
+    ).subscribe({
+      next: response => (response.data || []).forEach((series: any) => {
+        for (const testDate of series.testDates || []) {
+          const exam = testDate.exam;
+          this.mergeUsage(
+            exam?.questionUids,
+            `Test Series: ${series.name || 'Test Series'}`
+          );
+        }
+      }),
+      error: error => console.error('Unable to load test-series question usage:', error)
+    });
+
+    this.http.get<any>(`${environment.apiUrl}/qbank/state`).subscribe({
+      next: state => {
+        const qbankKind = kind === 'mains' ? 'MAINS' : 'PRELIMS';
+        const meta = new Map(this.questionMetaByUid());
+        for (const test of state?.tests || []) {
+          if (test.status === 'draft' || test.kind !== qbankKind) continue;
+          this.mergeUsage(
+            test.questionIds,
+            `Test: ${test.title || test.exam || test.id}`
+          );
+        }
+        for (const question of state?.questions || []) {
+          if (question.kind !== qbankKind || question.deleted) continue;
+          meta.set(String(question.id), {
+            exam: question.exam,
+            subject: question.subject,
+            paper: question.paper
+          });
+        }
+        this.questionMetaByUid.set(meta);
+      },
+      error: error => console.error('Unable to load QBank test question usage:', error)
+    });
+  }
+
+  getQuestionUsageLabels(question: Question): string[] {
+    return this.usageByQuestion().get(question.uid) || [];
+  }
+
+  getQuestionMeta(question: Question): { exam?: string; subject?: string; paper?: string } {
+    return this.questionMetaByUid().get(question.uid) || {
+      exam: question.exam,
+      subject: question.subject,
+      paper: question.paper
+    };
   }
 
   loadAvailableQuestions(): Promise<void> {
     return new Promise((resolve, reject) => {
       this.questionsLoading.set(true);
-      this.questionService.getAllQuestions().subscribe({
+      const isMains = this.data.seriesKind === 'mains';
+      const request = isMains
+        ? this.mainsQuestionService.getAllQuestions()
+        : this.questionService.getAllQuestions();
+      request.subscribe({
         next: (response: any) => {
           const questions: Question[] = (response.questions || []).map((q: any) => ({
             _id: q._id,
-            uid: q.uid,
+            uid: isMains ? String(q._id) : q.uid,
             question: {
               english: q.question?.english || '',
               hindi: q.question?.hindi || '',
@@ -229,7 +404,9 @@ endTimeValidator(control: FormControl): { [key: string]: any } | null {
             options: q.options || [],
             correctAnswer: q.correctAnswer,
             description: q.description,
-            tags: q.tags || [],
+            tags: (q.tags || [])
+              .map((tag: string | { _id?: string }) => typeof tag === 'string' ? tag : String(tag?._id || ''))
+              .filter(Boolean),
             isActive: q.isActive !== undefined ? q.isActive : true,
             createdAt: q.createdAt,
             updatedAt: q.updatedAt
@@ -251,19 +428,17 @@ endTimeValidator(control: FormControl): { [key: string]: any } | null {
   }
 
   populateForm(test: any) {
-  const startTime = new Date(test.startTime);
-  const endTime = new Date(test.endTime);
-  const formattedStartDate = this.formatDateTimeForInput(startTime);
-  const formattedEndDate = this.formatDateTimeForInput(endTime);
+    const startTime = new Date(test.startTime);
+    const endTime = new Date(test.endTime);
+    this.setScheduleValues(startTime, endTime);
 
-  this.testForm.patchValue({
-    title: test.title,
-    description: test.description,
-    startTime: formattedStartDate,
-    endTime: formattedEndDate, // Add this
-    duration: test.duration,
+    this.testForm.patchValue({
+      title: test.title,
+      description: test.description,
+      duration: test.duration,
     marksPerQuestion: test.marksPerQuestion || 1,
-    negativeMarks: test.negativeMarks || 0
+    negativeMarks: test.negativeMarks || 0,
+    subject: test.subject || test.paper || ''
   });
 
   const questionUids = test.questionUids || [];
@@ -280,11 +455,17 @@ endTimeValidator(control: FormControl): { [key: string]: any } | null {
 
   loadTags() {
     this.tagsLoading.set(true);
-    this.questionService.getTags().subscribe({
+    const isMains = this.data.seriesKind === 'mains';
+    const request = isMains
+      ? this.tagService.getTags('mains')
+      : this.questionService.getTags();
+    request.subscribe({
       next: (response: any) => {
-        const tags: Tag[] = (response || []).map((tag: any) => ({
+        const tagRows = Array.isArray(response) ? response : (response?.data || []);
+        const tags: Tag[] = tagRows.map((tag: any) => ({
           _id: tag._id,
           tag: tag.tag,
+          types: tag.types || '',
           questionCount: 0
         }));
         this.calculateTagQuestionCounts(tags);
@@ -358,9 +539,70 @@ endTimeValidator(control: FormControl): { [key: string]: any } | null {
   // Add by UID functionality
   toggleAddByUid() {
     this.showAddByUid.set(!this.showAddByUid());
+    if (this.showAddByUid()) this.showAddByType.set(false);
     if (!this.showAddByUid()) {
       this.uidTextareaValue.set('');
     }
+  }
+
+  toggleAddByType() {
+    this.showAddByType.set(!this.showAddByType());
+    if (this.showAddByType()) this.showAddByUid.set(false);
+    if (!this.showAddByType()) this.selectedQuestionType.set('');
+  }
+
+  questionTypes(): string[] {
+    return [...new Set(
+      this.tags()
+        .map(tag => String(tag.types || '').trim())
+        .filter(type => type.length > 0)
+    )].sort((a, b) => a.localeCompare(b));
+  }
+
+  getQuestionsByType(type: string): Question[] {
+    return this.allQuestions().filter(question =>
+      (question.tags || []).some((tagRef: any) => {
+        if (typeof tagRef === 'object') {
+          const objectType = String(tagRef.types || '').trim();
+          if (objectType) return objectType === type;
+        }
+        const tagId = typeof tagRef === 'object' ? String(tagRef._id || '') : String(tagRef || '');
+        const tagName = typeof tagRef === 'object' ? String(tagRef.tag || '') : '';
+        const matchedTag = this.tags().find(tag =>
+          String(tag._id) === tagId || (!!tagName && tag.tag === tagName)
+        );
+        return matchedTag?.types === type;
+      })
+    );
+  }
+
+  getQuestionCountByType(): number {
+    const type = this.selectedQuestionType();
+    return type ? this.getQuestionsByType(type).length : 0;
+  }
+
+  processQuestionsByType() {
+    const type = this.selectedQuestionType();
+    if (!type) return;
+
+    const existingUids = new Set(this.selectedQuestions().map(question => question.uid));
+    const newQuestions = this.getQuestionsByType(type)
+      .filter(question => !existingUids.has(question.uid));
+
+    if (newQuestions.length > 0) {
+      const updatedQuestions = [...this.selectedQuestions(), ...newQuestions];
+      this.selectedQuestions.set(updatedQuestions);
+      this.temporarilySelectedUids.set(updatedQuestions.map(question => question.uid));
+    }
+
+    this.snackBar.open(
+      newQuestions.length > 0
+        ? `Added ${newQuestions.length} question(s) for type: ${type}`
+        : `No new questions found for type: ${type}`,
+      'Close',
+      { duration: 4000 }
+    );
+    this.toggleAddByType();
   }
 
   onUidTextareaChange(event: Event) {
@@ -545,8 +787,7 @@ endTimeValidator(control: FormControl): { [key: string]: any } | null {
   }
 
   getQuestionDisplayText(question: Question): string {
-    const engText = question.question.english;
-    return engText.length > 100 ? engText.substring(0, 100) + '...' : engText;
+    return question.question.english;
   }
 
   getOptionLetter(index: number): string {
@@ -564,6 +805,9 @@ endTimeValidator(control: FormControl): { [key: string]: any } | null {
       this.loading.set(true);
       
       const formValue = this.testForm.value;
+      const subject = typeof formValue.subject === 'string' ? formValue.subject.trim() : '';
+      const isEssay = /^essay$/i.test(subject);
+      const seriesKind = this.data.seriesKind === 'mains' ? 'mains' : 'pre';
       const testData: any = {
         title: formValue.title,
         description: formValue.description,
@@ -572,12 +816,14 @@ endTimeValidator(control: FormControl): { [key: string]: any } | null {
         duration: formValue.duration,
         marksPerQuestion: formValue.marksPerQuestion,
         negativeMarks: formValue.negativeMarks,
-        questionUids: this.selectedQuestions().map(q => q.uid)
+        questionUids: this.selectedQuestions().map(q => q.uid),
+        subject,
+        paper: isEssay ? 'Essay' : (/^essay$/i.test(this.data.test?.paper) ? '' : (this.data.test?.paper || '')),
+        qbankKind: seriesKind
       };
 
       const seriesId = this.data.seriesId;
       const slotId = this.data.slotId;
-      const seriesKind = this.data.seriesKind === 'mains' ? 'mains' : 'pre';
       const operation = seriesId && slotId
         ? this.testService.saveSeriesPaper(seriesKind, seriesId, slotId, testData)
         : this.isEdit()
@@ -619,13 +865,4 @@ isQuestionSelected(uid: string): boolean {
          this.selectedQuestions().some(q => q.uid === uid);
 }
 
-getMinEndTime(): string {
-  const startTimeValue = this.testForm.get('startTime')?.value;
-  if (startTimeValue) {
-    const startTime = new Date(startTimeValue);
-    const minEndTime = new Date(startTime.getTime() + 5 * 60 * 1000); // At least 5 minutes after start
-    return this.formatDateTimeForInput(minEndTime);
-  }
-  return this.getMinDateTime();
-}
 }

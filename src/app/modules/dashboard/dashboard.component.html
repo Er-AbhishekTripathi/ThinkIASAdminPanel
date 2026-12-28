@@ -332,18 +332,7 @@
   </div>
   <div *ngIf="!loading() && currentUser()?.role === 'admin' && !statisticsError()" class="admin-dashboard">
     <div class="stats-grid">
-      <a class="stat-card-link" routerLink="/manage-tests" aria-label="View all tests">
-        <mat-card class="stat-card stat-card-tests">
-          <div class="stat-card-topline">
-            <div class="stat-icon" aria-hidden="true"><mat-icon>quiz</mat-icon></div>
-            <span class="stat-label">Total Tests</span>
-            <mat-icon class="stat-arrow" aria-hidden="true">arrow_forward</mat-icon>
-          </div>
-          <div class="stat-value-row"><h2>{{ totalTestsCount() }}</h2><span class="stat-description">Tests created</span></div>
-        </mat-card>
-      </a>
-
-      <a class="stat-card-link" routerLink="/manage-tests" [queryParams]="{ seriesKind: 'pre' }" aria-label="View Prelims tests">
+      <a class="stat-card-link" routerLink="/question-bank-suite/prelims/tests" aria-label="View Prelims tests">
         <mat-card class="stat-card stat-card-prelims">
           <div class="stat-card-topline">
             <div class="stat-icon" aria-hidden="true"><mat-icon>fact_check</mat-icon></div>
@@ -354,7 +343,7 @@
         </mat-card>
       </a>
 
-      <a class="stat-card-link" routerLink="/manage-tests" [queryParams]="{ seriesKind: 'mains' }" aria-label="View Mains tests">
+      <a class="stat-card-link" routerLink="/question-bank-suite/mains-mentorship" aria-label="View Mains tests">
         <mat-card class="stat-card stat-card-mains">
           <div class="stat-card-topline">
             <div class="stat-icon" aria-hidden="true"><mat-icon>edit_note</mat-icon></div>
@@ -365,14 +354,25 @@
         </mat-card>
       </a>
 
-      <a class="stat-card-link" routerLink="/questions-master" aria-label="Open Question Bank">
-        <mat-card class="stat-card stat-card-questions">
+      <a class="stat-card-link" routerLink="/question-bank-suite/prelims/test-series" aria-label="View active Prelims test series">
+        <mat-card class="stat-card stat-card-prelims-series">
           <div class="stat-card-topline">
-            <div class="stat-icon" aria-hidden="true"><mat-icon>inventory_2</mat-icon></div>
-            <span class="stat-label">Question Bank</span>
+            <div class="stat-icon" aria-hidden="true"><mat-icon>library_books</mat-icon></div>
+            <span class="stat-label">Prelims Test Series</span>
             <mat-icon class="stat-arrow" aria-hidden="true">arrow_forward</mat-icon>
           </div>
-          <div class="stat-value-row"><h2>{{ questionBankCount() }}</h2><span class="stat-description">Questions stored</span></div>
+          <div class="stat-value-row"><h2>{{ prelimsTestSeriesCount() }}</h2><span class="stat-description">Active series</span></div>
+        </mat-card>
+      </a>
+
+      <a class="stat-card-link" routerLink="/question-bank-suite/mains-test-series" aria-label="View active Mains test series">
+        <mat-card class="stat-card stat-card-mains-series">
+          <div class="stat-card-topline">
+            <div class="stat-icon" aria-hidden="true"><mat-icon>collections_bookmark</mat-icon></div>
+            <span class="stat-label">Mains Test Series</span>
+            <mat-icon class="stat-arrow" aria-hidden="true">arrow_forward</mat-icon>
+          </div>
+          <div class="stat-value-row"><h2>{{ mainsTestSeriesCount() }}</h2><span class="stat-description">Active series</span></div>
         </mat-card>
       </a>
 

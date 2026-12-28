@@ -10,6 +10,7 @@ export interface MenuItem {
   name: string;
   path: string;
   icon: string;
+  queryParams?: Record<string, string>;
   children?: MenuItem[];
 }
 

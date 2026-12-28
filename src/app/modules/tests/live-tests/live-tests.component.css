@@ -1,7 +1,8 @@
 .test-description { display:flex; align-items:flex-start; gap:11px; margin:2px 0 18px; padding:12px 13px; border:1px solid #e2e9f1; border-radius:10px; color:#52657d; background:#f8fafc; }
 .test-description > mat-icon { flex:0 0 22px; color:#5f86a8; font-size:21px; }
 .test-description span,.test-stat span { display:block; color:#8290a1; font-size:11px; font-weight:800; letter-spacing:.04em; text-transform:uppercase; }
-.test-description p { margin:4px 0 0; color:#52657d; font-size:13px; line-height:1.45; }
+.test-description > div > div { margin:4px 0 0; color:#52657d; font-size:13px; line-height:1.45; }
+.test-description > div > div p { margin:0 0 6px; }
 .test-stats { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:10px; }
 .test-stat { display:flex; flex-direction:column; align-items:flex-start; gap:6px; min-width:0; padding:12px 10px; border:1px solid #e2e9f1; border-radius:10px; background:#fff; }
 .test-stat > div { min-width:0; flex:1 1 auto; }
@@ -187,6 +188,41 @@
   border-bottom: 1px solid #eef1f5;
   min-height: 142px;
   padding: 28px 28px 18px;
+}
+
+.test-card-subject-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 14px 0 10px;
+  flex-wrap: wrap;
+}
+
+.stage-subject-pill,
+.subject-pill {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  padding: 5px 9px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1.15;
+}
+
+.stage-subject-pill {
+  color: #4859a9;
+  background: #eef0ff;
+}
+
+.subject-pill {
+  color: #74520a;
+  background: #fff5d9;
+}
+
+.optional-subject-pill {
+  color: #17683f;
+  background: #e8f6ef;
 }
 
 .test-card mat-card-title {
@@ -1199,4 +1235,37 @@
   .admin-actions button {
     flex: 1 1 calc(50% - 5px);
   }
+}
+.intro-font-size-control select {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid #d5dee8;
+  border-radius: 8px;
+  background: #fff;
+  color: #172b4d;
+}
+
+.intro-preview-language {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.intro-preview-language button {
+  padding: 8px 14px;
+  border: 1px solid #d5dee8;
+  border-radius: 8px;
+  background: #f8fafc;
+  color: #1c365e;
+  cursor: pointer;
+}
+
+.intro-preview-language button.active {
+  border-color: #1c365e;
+  background: #1c365e;
+  color: #fff;
+}
+
+.intro-content ::ng-deep * {
+  font-size: inherit !important;
 }

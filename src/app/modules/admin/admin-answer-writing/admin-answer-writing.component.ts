@@ -23,7 +23,12 @@ import { MatBadgeModule } from '@angular/material/badge';
 import { debounceTime, distinctUntilChanged, Subject, takeUntil } from 'rxjs';
 
 import { AnswerWritingService, AnswerWriting } from '../../../shared/services/answer-writing.service';
+import { MainsQuestion, MainsQuestionService } from '../../../shared/services/mains-question.service';
 import { FormsModule } from '@angular/forms';
+import { LanguageService } from '../../../shared/i18n/language.service';
+import { ActivatedRoute, Router } from '@angular/router';
+import { FeatureHubTabsComponent } from '../question-bank-suite/feature-hub-tabs.component';
+import { featureBranchHomePath } from '../question-bank-suite/feature-hub';
 
 // ============================================
 // VALIDATORS
@@ -57,6 +62,8 @@ interface ModelAnswerData {
   answerHindi: string;
   modelAnswerPDF: string;
   modelAnswerPDFHi: string;
+  releaseStartAt: string;
+  releaseEndAt: string;
   isActive: boolean;
 }
 
@@ -83,12 +90,22 @@ interface ModelAnswerData {
     MatChipsModule,
     MatDividerModule,
     MatProgressSpinnerModule,
-    MatBadgeModule
+    MatBadgeModule,
+    FeatureHubTabsComponent
   ],
   templateUrl: './admin-answer-writing.component.html',
   styleUrls: ['./admin-answer-writing.component.css']
 })
 export class AdminAnswerWritingComponent implements OnInit, OnDestroy {
+  private route = inject(ActivatedRoute);
+  private router = inject(Router);
+  essayMode = false;
+  essayCategory: 'mains' | 'essay' | 'qualifying' | 'optional' = 'mains';
+
+  goBack(): void {
+    const { section, feature } = this.route.snapshot.data;
+    void this.router.navigateByUrl(featureBranchHomePath(section, feature));
+  }
   // ============================================
   // VIEW CHILDREN
   // ============================================
@@ -100,9 +117,20 @@ export class AdminAnswerWritingComponent implements OnInit, OnDestroy {
   // INJECTED SERVICES
   // ============================================
   private answerWritingService = inject(AnswerWritingService);
+  private mainsQuestionService = inject(MainsQuestionService);
   private fb = inject(FormBuilder);
   private dialog = inject(MatDialog);
   private snackBar = inject(MatSnackBar);
+  readonly language = inject(LanguageService);
+
+  localized(english: any, hindi: any): string {
+    const value = this.language.hindi ? hindi : english;
+    return typeof value === 'string' ? value.trim() : '';
+  }
+
+  questionPaperUrl(exercise: AnswerWriting): string {
+    return this.localized(exercise.questionPaperPDF, exercise.questionPaperPDFHi);
+  }
 
   // ============================================
   // SIGNALS
@@ -144,6 +172,8 @@ export class AdminAnswerWritingComponent implements OnInit, OnDestroy {
     answerHindi: '',
     modelAnswerPDF: '',
     modelAnswerPDFHi: '',
+    releaseStartAt: '',
+    releaseEndAt: '',
     isActive: true
   };
 
@@ -158,7 +188,14 @@ export class AdminAnswerWritingComponent implements OnInit, OnDestroy {
   // ============================================
   private dialogRef: MatDialogRef<any> | null = null;
   private viewDialogRef: MatDialogRef<any> | null = null;
+  bankDialogRef: MatDialogRef<any> | null = null;
   private destroy$ = new Subject<void>();
+  @ViewChild('questionBankDialog') questionBankDialog!: TemplateRef<any>;
+  mainsBankQuestions: MainsQuestion[] = [];
+  filteredMainsBankQuestions: MainsQuestion[] = [];
+  questionBankSearch = '';
+  questionBankLoading = false;
+  selectedMainsQuestionIds = new Set<string>();
 
   // ============================================
   // CONSTRUCTOR
@@ -171,8 +208,16 @@ export class AdminAnswerWritingComponent implements OnInit, OnDestroy {
   // LIFECYCLE HOOKS
   // ============================================
   ngOnInit() {
+    this.route.data.subscribe(data => {
+      const section = data['section'];
+      this.essayMode = section === 'essay';
+      this.essayCategory = section === 'essay' || section === 'qualifying' || section === 'optional'
+        ? section
+        : 'mains';
+    });
     this.loadExercises();
     this.setupSearchFilter();
+    this.loadMainsQuestionBank();
   }
 
   ngOnDestroy() {
@@ -246,7 +291,8 @@ export class AdminAnswerWritingComponent implements OnInit, OnDestroy {
       params.search,
       params.status,
       params.fromDate,
-      params.toDate
+      params.toDate,
+      this.essayCategory
     ).subscribe({
       next: (response) => {
         this.exercises.set(response.data);
@@ -345,6 +391,94 @@ export class AdminAnswerWritingComponent implements OnInit, OnDestroy {
   removeQuestion(index: number) {
     const questions = this.exerciseForm.get('questions') as FormArray;
     questions.removeAt(index);
+  }
+
+  loadMainsQuestionBank(): void {
+    this.questionBankLoading = true;
+    this.mainsQuestionService.getAllQuestions().subscribe({
+      next: (response) => {
+        this.mainsBankQuestions = response.questions || [];
+        this.filteredMainsBankQuestions = [...this.mainsBankQuestions];
+        this.questionBankLoading = false;
+      },
+      error: () => {
+        this.mainsBankQuestions = [];
+        this.filteredMainsBankQuestions = [];
+        this.questionBankLoading = false;
+      }
+    });
+  }
+
+  openQuestionBank(): void {
+    this.questionBankSearch = '';
+    this.filteredMainsBankQuestions = [...this.mainsBankQuestions];
+    this.selectedMainsQuestionIds.clear();
+    this.bankDialogRef = this.dialog.open(this.questionBankDialog, {
+      width: '760px',
+      maxWidth: '95vw',
+      maxHeight: '90vh',
+      panelClass: 'question-bank-dialog'
+    });
+  }
+
+  filterMainsQuestions(): void {
+    const search = this.questionBankSearch.trim().toLowerCase();
+    if (!search) {
+      this.filteredMainsBankQuestions = [...this.mainsBankQuestions];
+      return;
+    }
+    this.filteredMainsBankQuestions = this.mainsBankQuestions.filter(question =>
+      question.question?.english?.toLowerCase().includes(search) ||
+      question.question?.hindi?.toLowerCase().includes(search)
+    );
+  }
+
+  selectMainsQuestion(question: MainsQuestion): void {
+    const questions = this.exerciseForm.get('questions') as FormArray;
+    if (questions.length === 1) {
+      const current = questions.at(0) as FormGroup;
+      if (!current.get('questionText')?.value && !current.get('questionTextHi')?.value) {
+        questions.removeAt(0);
+      }
+    }
+    questions.push(this.fb.group({
+      questionText: [question.question?.english || '', Validators.required],
+      questionTextHi: [question.question?.hindi || '']
+    }));
+    this.bankDialogRef?.close();
+  }
+
+  toggleMainsQuestion(question: MainsQuestion): void {
+    if (this.selectedMainsQuestionIds.has(question._id)) {
+      this.selectedMainsQuestionIds.delete(question._id);
+    } else {
+      this.selectedMainsQuestionIds.add(question._id);
+    }
+  }
+
+  isMainsQuestionSelected(question: MainsQuestion): boolean {
+    return this.selectedMainsQuestionIds.has(question._id);
+  }
+
+  addSelectedMainsQuestions(): void {
+    const questions = this.exerciseForm.get('questions') as FormArray;
+    if (questions.length === 1) {
+      const current = questions.at(0) as FormGroup;
+      if (!current.get('questionText')?.value && !current.get('questionTextHi')?.value) {
+        questions.removeAt(0);
+      }
+    }
+
+    const selectedQuestions = this.mainsBankQuestions.filter(question =>
+      this.selectedMainsQuestionIds.has(question._id)
+    );
+    selectedQuestions.forEach(question => {
+      questions.push(this.fb.group({
+        questionText: [question.question?.english || '', Validators.required],
+        questionTextHi: [question.question?.hindi || '']
+      }));
+    });
+    this.bankDialogRef?.close();
   }
 
   formatDateTimeForInput(date: Date): string {
@@ -448,7 +582,8 @@ export class AdminAnswerWritingComponent implements OnInit, OnDestroy {
       questionPaperPDFHi: formValue.questionPaperPDFHi,
       startDateTime: new Date(formValue.startDateTime).toISOString(),
       endDateTime: new Date(formValue.endDateTime).toISOString(),
-      order: formValue.order || 0
+      order: formValue.order || 0,
+      category: this.essayCategory
     };
 
     this.answerWritingService.createExercise(exerciseData).subscribe({
@@ -480,6 +615,7 @@ export class AdminAnswerWritingComponent implements OnInit, OnDestroy {
       startDateTime: new Date(formValue.startDateTime).toISOString(),
       endDateTime: new Date(formValue.endDateTime).toISOString(),
       order: formValue.order || 0,
+      category: this.essayCategory,
       isActive: formValue.isActive
     };
 
@@ -706,6 +842,8 @@ export class AdminAnswerWritingComponent implements OnInit, OnDestroy {
             answerHindi: response.data.answerHindi || '',
             modelAnswerPDF: response.data.modelAnswerPDF || '',
             modelAnswerPDFHi: response.data.modelAnswerPDFHi || '',
+            releaseStartAt: this.toDateTimeLocal(response.data.releaseStartAt),
+            releaseEndAt: this.toDateTimeLocal(response.data.releaseEndAt),
             isActive: response.data.isActive !== undefined ? response.data.isActive : true
           };
         }
@@ -718,10 +856,42 @@ export class AdminAnswerWritingComponent implements OnInit, OnDestroy {
           answerHindi: '',
           modelAnswerPDF: '',
           modelAnswerPDFHi: '',
+          releaseStartAt: '',
+          releaseEndAt: '',
           isActive: true
         };
       }
     });
+  }
+
+  saveModelAnswerWindow(): void {
+    if (!this.selectedExercise || !this.modelAnswerData.releaseStartAt || !this.modelAnswerData.releaseEndAt) {
+      this.showSnackBar('Select both model answer release dates.');
+      return;
+    }
+
+    const startAt = new Date(this.modelAnswerData.releaseStartAt);
+    const endAt = new Date(this.modelAnswerData.releaseEndAt);
+    if (Number.isNaN(startAt.getTime()) || Number.isNaN(endAt.getTime()) || startAt >= endAt) {
+      this.showSnackBar('The end date and time must be after the start date and time.');
+      return;
+    }
+
+    this.answerWritingService.updateModelAnswer(this.selectedExercise._id, {
+      releaseStartAt: startAt.toISOString(),
+      releaseEndAt: endAt.toISOString()
+    }).subscribe({
+      next: () => this.showSnackBar('Model answer availability dates saved successfully.'),
+      error: error => this.showSnackBar(error.error?.message || 'Failed to save model answer availability dates.')
+    });
+  }
+
+  private toDateTimeLocal(value: string | Date | null | undefined): string {
+    if (!value) return '';
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return '';
+    const localDate = new Date(date.getTime() - date.getTimezoneOffset() * 60000);
+    return localDate.toISOString().slice(0, 16);
   }
 
   submitRemark() {

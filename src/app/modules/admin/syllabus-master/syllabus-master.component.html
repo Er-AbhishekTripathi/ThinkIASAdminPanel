@@ -23,19 +23,21 @@
         </button>
     </div>
 
+    <div class="exam-category-nav" role="tablist" aria-label="Exam category">
+        <button type="button" class="exam-category-button" role="tab"
+            [class.active]="examCategory === 'prelims'"
+            (click)="switchExamCategory('prelims')">
+            Prelims
+        </button>
+        <button type="button" class="exam-category-button" role="tab"
+            [class.active]="examCategory === 'mains'"
+            (click)="switchExamCategory('mains')">
+            Mains
+        </button>
+    </div>
+
     <!-- UPSC SYLLABUS TAB -->
     <div *ngIf="activeTab === 'upsc-syllabus'" class="tab-content">
-        <!-- Sub-tabs for Prelims and Mains -->
-        <div class="syllabus-subtabs">
-            <button class="subtab-button" [class.active]="syllabusSubTab === 'prelims'"
-                (click)="switchSyllabusSubTab('prelims')">
-                Prelims Examination Syllabus
-            </button>
-            <button class="subtab-button" [class.active]="syllabusSubTab === 'mains'"
-                (click)="switchSyllabusSubTab('mains')">
-                Mains Examination Syllabus
-            </button>
-        </div>
 
         <!-- Prelims Subtab -->
         <div *ngIf="syllabusSubTab === 'prelims'" class="syllabus-subtab-content">
@@ -391,6 +393,31 @@
                             </div>
                         </div>
 
+                        <!-- Qualifying Paper -->
+                        <div class="paper-display" *ngIf="mainsData.qualifying">
+                            <h4>Qualifying Paper</h4>
+                            <div class="paper-content">
+                                <div class="language-version" *ngIf="mainsData.qualifying.fileNameEnglish">
+                                    <h5>English Version</h5>
+                                    <p><strong>File:</strong> {{ mainsData.qualifying.fileNameEnglish }}</p>
+                                    <p><strong>Link:</strong>
+                                        <a [href]="mainsData.qualifying.fileLinkEnglish" target="_blank" class="file-link">
+                                            {{ mainsData.qualifying.fileLinkEnglish }}
+                                        </a>
+                                    </p>
+                                </div>
+                                <div class="language-version" *ngIf="mainsData.qualifying.fileNameHindi">
+                                    <h5>Hindi Version</h5>
+                                    <p><strong>File:</strong> {{ mainsData.qualifying.fileNameHindi }}</p>
+                                    <p><strong>Link:</strong>
+                                        <a [href]="mainsData.qualifying.fileLinkHindi" target="_blank" class="file-link">
+                                            {{ mainsData.qualifying.fileLinkHindi }}
+                                        </a>
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+
                         <!-- Optional Subjects -->
                         <div class="paper-display optional-display"
                             *ngIf="mainsData.optionalSubjects && mainsData.optionalSubjects.length > 0">
@@ -618,6 +645,54 @@
                             </div>
                         </div>
 
+                        <!-- Qualifying Paper -->
+                        <div class="form-section">
+                            <div class="section-header">
+                                <h3>Qualifying Paper</h3>
+                                <span class="section-badge">Qualifying</span>
+                            </div>
+                            <div formGroupName="qualifying" class="section-content">
+                                <div class="language-section">
+                                    <h4>English Version</h4>
+                                    <div class="form-group">
+                                        <label for="mainsQualifyingFileNameEnglish">File Name (English)</label>
+                                        <input type="text" id="mainsQualifyingFileNameEnglish"
+                                            formControlName="fileNameEnglish" class="form-control">
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="mainsQualifyingFileLinkEnglish">File Link (English)</label>
+                                        <input type="url" id="mainsQualifyingFileLinkEnglish"
+                                            formControlName="fileLinkEnglish" class="form-control"
+                                            placeholder="https://drive.google.com/...">
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="mainsQualifyingDescriptionEnglish">Description (English)</label>
+                                        <textarea id="mainsQualifyingDescriptionEnglish"
+                                            formControlName="descriptionEnglish" rows="2" class="form-control"></textarea>
+                                    </div>
+                                </div>
+                                <div class="language-section">
+                                    <h4>Hindi Version</h4>
+                                    <div class="form-group">
+                                        <label for="mainsQualifyingFileNameHindi">File Name (Hindi)</label>
+                                        <input type="text" id="mainsQualifyingFileNameHindi"
+                                            formControlName="fileNameHindi" class="form-control">
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="mainsQualifyingFileLinkHindi">File Link (Hindi)</label>
+                                        <input type="url" id="mainsQualifyingFileLinkHindi"
+                                            formControlName="fileLinkHindi" class="form-control"
+                                            placeholder="https://drive.google.com/...">
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="mainsQualifyingDescriptionHindi">Description (Hindi)</label>
+                                        <textarea id="mainsQualifyingDescriptionHindi"
+                                            formControlName="descriptionHindi" rows="2" class="form-control"></textarea>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
                         <!-- Optional Subjects -->
                         <div class="form-section optional-section">
                             <div class="section-header">
@@ -748,179 +823,106 @@
         </div>
     </div>
 
-    <!-- TOPICWISE DETAIL EXPLANATION TAB -->
     <div *ngIf="activeTab === 'topicwise'" class="tab-content">
-        <!-- Subtabs for each analysis type -->
-        <div class="topicwise-subtabs">
-            <button class="subtab-button" [class.active]="topicwiseSubTab === 'prelims1'"
-                (click)="switchTopicwiseSubTab('prelims1')">
-                Prelims Paper-I
-            </button>
-            <button class="subtab-button" [class.active]="topicwiseSubTab === 'prelims2'"
-                (click)="switchTopicwiseSubTab('prelims2')">
-                Prelims Paper-II
-            </button>
-            <button class="subtab-button" [class.active]="topicwiseSubTab === 'gs1'"
-                (click)="switchTopicwiseSubTab('gs1')">
-                GS Paper 1
-            </button>
-            <button class="subtab-button" [class.active]="topicwiseSubTab === 'gs2'"
-                (click)="switchTopicwiseSubTab('gs2')">
-                GS Paper 2
-            </button>
-            <button class="subtab-button" [class.active]="topicwiseSubTab === 'gs3'"
-                (click)="switchTopicwiseSubTab('gs3')">
-                GS Paper 3
-            </button>
-            <button class="subtab-button" [class.active]="topicwiseSubTab === 'gs4'"
-                (click)="switchTopicwiseSubTab('gs4')">
-                GS Paper 4
-            </button>
-            <button class="subtab-button" [class.active]="topicwiseSubTab === 'essay'"
-                (click)="switchTopicwiseSubTab('essay')">
-                Essay
-            </button>
-            <button class="subtab-button" [class.active]="topicwiseSubTab === 'optional'"
-                (click)="switchTopicwiseSubTab('optional')">
-                Optional
+        <div class="topicwise-manager-header">
+            <div>
+                <h2>Topicwise Detail Explanation</h2>
+                <p>Create sections and manage their folders and file links.</p>
+            </div>
+            <button class="btn btn-primary" type="button"
+                (click)="topicwiseCategoryFormVisible = !topicwiseCategoryFormVisible">
+                <i class="fa fa-plus"></i> Create section
             </button>
         </div>
 
-        <!-- Dynamic Directory Explorer for each subtab -->
-        <div class="directory-explorer">
-            <div *ngIf="topicwiseSubTab === 'prelims1'" class="tab-content active">
-                <app-directory-explorer [category]="'prelims-paper-1'" [categoryName]="'Prelims Paper-I'">
-                </app-directory-explorer>
-            </div>
-            <div *ngIf="topicwiseSubTab === 'prelims2'" class="tab-content">
-                <app-directory-explorer [category]="'prelims-paper-2'" [categoryName]="'Prelims Paper-II'">
-                </app-directory-explorer>
-            </div>
-            <!-- GS Paper 1 Analysis -->
-            <div *ngIf="topicwiseSubTab === 'gs1'" class="tab-content active">
-                <app-directory-explorer [category]="'gs1-analysis'" [categoryName]="'GS Paper 1 Analysis'">
-                </app-directory-explorer>
-            </div>
-
-            <!-- GS Paper 2 Analysis -->
-            <div *ngIf="topicwiseSubTab === 'gs2'" class="tab-content">
-                <app-directory-explorer [category]="'gs2-analysis'" [categoryName]="'GS Paper 2 Analysis'">
-                </app-directory-explorer>
-            </div>
-
-            <!-- GS Paper 3 Analysis -->
-            <div *ngIf="topicwiseSubTab === 'gs3'" class="tab-content">
-                <app-directory-explorer [category]="'gs3-analysis'" [categoryName]="'GS Paper 3 Analysis'">
-                </app-directory-explorer>
-            </div>
-
-            <!-- GS Paper 4 Analysis -->
-            <div *ngIf="topicwiseSubTab === 'gs4'" class="tab-content">
-                <app-directory-explorer [category]="'gs4-analysis'" [categoryName]="'GS Paper 4 Analysis'">
-                </app-directory-explorer>
-            </div>
-
-            <!-- Essay Paper Analysis -->
-            <div *ngIf="topicwiseSubTab === 'essay'" class="tab-content">
-                <app-directory-explorer [category]="'essay-analysis'" [categoryName]="'Essay Paper Analysis'">
-                </app-directory-explorer>
-            </div>
-
-            <!-- Optional Subjects -->
-            <div *ngIf="topicwiseSubTab === 'optional'" class="tab-content">
-                <app-directory-explorer [category]="'optional-subjects'" [categoryName]="'Optional Subjects'">
-                </app-directory-explorer>
-            </div>
+        <div class="message success" role="status" *ngIf="topicwiseCategoryMessage">
+            {{ topicwiseCategoryMessage }}
         </div>
+        <div class="message error" role="alert" *ngIf="topicwiseCategoryError">
+            {{ topicwiseCategoryError }}
+        </div>
+
+        <form class="topicwise-category-form" *ngIf="topicwiseCategoryFormVisible"
+            (ngSubmit)="createTopicwiseCategory()">
+            <label>
+                <span>Section name (English) *</span>
+                <input name="topicwiseCategoryName" [(ngModel)]="topicwiseCategoryName"
+                    maxlength="80" required placeholder="e.g. Geography">
+            </label>
+            <label>
+                <span>Section name (Hindi)</span>
+                <input name="topicwiseCategoryNameHi" [(ngModel)]="topicwiseCategoryNameHi"
+                    maxlength="80" placeholder="हिंदी नाम (optional)">
+            </label>
+            <label>
+                <span>Group</span>
+                <select name="topicwiseCategoryGroup" [(ngModel)]="topicwiseCategoryGroup">
+                    <option value="prelims">Prelims</option>
+                    <option value="mains">Mains</option>
+                </select>
+            </label>
+            <div class="topicwise-category-form-actions">
+                <button class="btn btn-primary" type="submit"
+                    [disabled]="topicwiseCategorySaving || !topicwiseCategoryName.trim()">
+                    Create section
+                </button>
+                <button class="btn btn-secondary" type="button"
+                    (click)="topicwiseCategoryFormVisible = false"
+                    [disabled]="topicwiseCategorySaving">
+                    Cancel
+                </button>
+            </div>
+        </form>
+
+        <div class="loading" *ngIf="topicwiseCategoriesLoading">Loading topicwise sections...</div>
+        <ng-container *ngIf="!topicwiseCategoriesLoading">
+            <section class="category-group-list">
+                <h3 class="category-group-heading">{{ examCategory | titlecase }} categories</h3>
+                <div class="topicwise-category-tabs" *ngIf="topicwiseCategoriesFor(examCategory).length">
+                    <div class="topicwise-category-tab" *ngFor="let category of topicwiseCategoriesFor(examCategory)">
+                        <button class="subtab-button"
+                            [class.active]="activeTopicwiseCategoryKey === category.key"
+                            (click)="activeTopicwiseCategoryKey = category.key">
+                            {{ category.name }}
+                        </button>
+                        <button class="topicwise-delete-button" type="button"
+                            [disabled]="topicwiseCategorySaving"
+                            [attr.aria-label]="'Delete ' + category.name"
+                            (click)="deleteTopicwiseCategory(category)">
+                            <i class="fa fa-trash"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="topicwise-empty-state"
+                    *ngIf="!topicwiseCategoriesFor(examCategory).length && !topicwiseCategoryError">
+                    No {{ examCategory }} topicwise sections yet. Create a section in this group to start adding folders and file links.
+                </div>
+            </section>
+            <app-directory-explorer *ngIf="selectedTopicwiseCategory() as category"
+                [category]="category.key" [categoryName]="category.name">
+            </app-directory-explorer>
+            <div class="topicwise-empty-state"
+                *ngIf="!topicwiseCategories.length && !topicwiseCategoryError">
+                No topicwise sections yet. Create a section to start adding folders and file links.
+            </div>
+        </ng-container>
     </div>
     <div *ngIf="activeTab === 'videos'" class="tab-content">
-        <!-- Subtabs for video categories -->
-        <div class="video-subtabs">
-            <button class="subtab-button" [class.active]="videoSubTab === 'gs1'" (click)="switchVideoSubTab('gs1')">
-                GS Paper 1 Videos
-            </button>
-            <button class="subtab-button" [class.active]="videoSubTab === 'gs2'" (click)="switchVideoSubTab('gs2')">
-                GS Paper 2 Videos
-            </button>
-            <button class="subtab-button" [class.active]="videoSubTab === 'gs3'" (click)="switchVideoSubTab('gs3')">
-                GS Paper 3 Videos
-            </button>
-            <button class="subtab-button" [class.active]="videoSubTab === 'gs4'" (click)="switchVideoSubTab('gs4')">
-                GS Paper 4 Videos
-            </button>
-            <button class="subtab-button" [class.active]="videoSubTab === 'essay'" (click)="switchVideoSubTab('essay')">
-                Essay Writing Videos
-            </button>
-            <button class="subtab-button" [class.active]="videoSubTab === 'strategy'"
-                (click)="switchVideoSubTab('strategy')">
-                Strategy Sessions
-            </button>
-            <button class="subtab-button" [class.active]="videoSubTab === 'current'"
-                (click)="switchVideoSubTab('current')">
-                Current Affairs
-            </button>
-            <button class="subtab-button" [class.active]="videoSubTab === 'mock'" (click)="switchVideoSubTab('mock')">
-                Mock Interviews
-            </button>
-        </div>
-
-        <!-- Dynamic Directory Explorer for each video subtab -->
-        <div class="video-directory-explorer">
-            <!-- GS Paper 1 Videos -->
-            <div *ngIf="videoSubTab === 'gs1'" class="tab-content active">
-                <app-directory-explorer [category]="'gs1-videos'" [categoryName]="'GS Paper 1 Videos'"
-                    [resourceType]="'video'">
-                </app-directory-explorer>
+        <section class="category-group-list">
+            <h3 class="category-group-heading">{{ examCategory | titlecase }} video categories</h3>
+            <div class="video-subtabs">
+                <button type="button" class="subtab-button" *ngFor="let tab of videoTabsFor()"
+                    [class.active]="videoSubTab === tab.id"
+                    (click)="switchVideoSubTab(tab.id)">
+                    {{ tab.label }}
+                </button>
             </div>
+        </section>
 
-            <!-- GS Paper 2 Videos -->
-            <div *ngIf="videoSubTab === 'gs2'" class="tab-content">
-                <app-directory-explorer [category]="'gs2-videos'" [categoryName]="'GS Paper 2 Videos'"
-                    [resourceType]="'video'">
-                </app-directory-explorer>
-            </div>
-
-            <!-- GS Paper 3 Videos -->
-            <div *ngIf="videoSubTab === 'gs3'" class="tab-content">
-                <app-directory-explorer [category]="'gs3-videos'" [categoryName]="'GS Paper 3 Videos'"
-                    [resourceType]="'video'">
-                </app-directory-explorer>
-            </div>
-
-            <!-- GS Paper 4 Videos -->
-            <div *ngIf="videoSubTab === 'gs4'" class="tab-content">
-                <app-directory-explorer [category]="'gs4-videos'" [categoryName]="'GS Paper 4 Videos'"
-                    [resourceType]="'video'">
-                </app-directory-explorer>
-            </div>
-
-            <!-- Essay Writing Videos -->
-            <div *ngIf="videoSubTab === 'essay'" class="tab-content">
-                <app-directory-explorer [category]="'essay-videos'" [categoryName]="'Essay Writing Videos'"
-                    [resourceType]="'video'">
-                </app-directory-explorer>
-            </div>
-
-            <!-- Strategy Sessions -->
-            <div *ngIf="videoSubTab === 'strategy'" class="tab-content">
-                <app-directory-explorer [category]="'strategy-sessions'" [categoryName]="'Strategy Sessions'"
-                    [resourceType]="'video'">
-                </app-directory-explorer>
-            </div>
-
-            <!-- Current Affairs -->
-            <div *ngIf="videoSubTab === 'current'" class="tab-content">
-                <app-directory-explorer [category]="'current-affairs'" [categoryName]="'Current Affairs'"
-                    [resourceType]="'video'">
-                </app-directory-explorer>
-            </div>
-
-            <!-- Mock Interviews -->
-            <div *ngIf="videoSubTab === 'mock'" class="tab-content">
-                <app-directory-explorer [category]="'mock-interviews'" [categoryName]="'Mock Interviews'"
-                    [resourceType]="'video'">
-                </app-directory-explorer>
-            </div>
+        <div class="video-directory-explorer" *ngIf="selectedVideoTab() as tab">
+            <app-directory-explorer [category]="tab.category" [categoryName]="tab.label"
+                [resourceType]="'video'">
+            </app-directory-explorer>
         </div>
     </div>
 </div>

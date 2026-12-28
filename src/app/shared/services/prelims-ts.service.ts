@@ -22,6 +22,7 @@ export interface PrelimsTestSeries {
   endDate: Date | string;
   testDates: TestDate[];
   isActive: boolean;
+  status?: 'draft' | 'scheduled' | 'live' | 'completed';
   totalTests?: number;
   createdAt?: Date;
   updatedAt?: Date;
@@ -82,6 +83,20 @@ export class PrelimsTSService {
 
   updateTestSeries(id: string, data: Partial<PrelimsTestSeries>): Observable<any> {
     return this.http.put(`${this.baseUrl}/${id}`, data);
+  }
+
+  saveSlotExam(seriesId: string, slotId: string, data: {
+    title: string;
+    description: string;
+    duration: number;
+    marksPerQuestion: number;
+    negativeMarks: number;
+    introPage: string;
+    introPageHi: string;
+    isActive: boolean;
+    questionUids: string[];
+  }): Observable<any> {
+    return this.http.post(`${this.baseUrl}/${seriesId}/slots/${slotId}/exam`, data);
   }
 
   toggleStatus(id: string): Observable<any> {

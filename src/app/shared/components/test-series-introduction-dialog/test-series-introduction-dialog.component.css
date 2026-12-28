@@ -1,0 +1,128 @@
+:host {
+  display: block;
+  width: min(940px, calc(100vw - 32px));
+  color: #23384d;
+}
+
+.introduction-dialog {
+  display: flex;
+  max-height: calc(100vh - 32px);
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 14px;
+  background: #fff;
+}
+
+.dialog-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 20px 14px;
+  border-bottom: 1px solid #e4eaf0;
+  background: linear-gradient(120deg, #f3f8fb, #fff);
+}
+
+.header-icon {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
+  place-items: center;
+  border-radius: 11px;
+  background: #e6f0f7;
+  color: #2d6d9e;
+}
+
+.header-copy {
+  min-width: 0;
+  flex: 1;
+}
+
+.eyebrow {
+  color: #3478b5;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .09em;
+}
+
+.dialog-header h2 {
+  margin: 2px 0 0;
+  padding: 0;
+  color: #1c365e;
+  font-size: 19px;
+  font-weight: 750;
+  line-height: 1.25;
+}
+
+.dialog-content {
+  min-height: 0;
+  max-height: calc(100vh - 190px);
+  padding: 16px 20px 20px;
+  overflow-y: auto;
+}
+
+.dialog-hint {
+  margin: 0 0 14px;
+  color: #6b7a90;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.editor-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.rich-text-field {
+  display: grid;
+  min-width: 0;
+  align-content: start;
+  gap: 8px;
+}
+
+.rich-text-label {
+  color: #34465c;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.rich-text-field ckeditor {
+  display: block;
+  min-width: 0;
+  width: 100%;
+}
+
+.dialog-actions {
+  gap: 9px;
+  margin: 0;
+  padding: 12px 20px 16px;
+  border-top: 1px solid #e8edf2;
+}
+
+.dialog-actions button {
+  min-height: 38px;
+  border-radius: 8px;
+  font-weight: 700;
+}
+
+.dialog-actions mat-icon {
+  margin-right: 5px;
+}
+
+@media (max-width: 700px) {
+  .editor-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .dialog-header,
+  .dialog-content {
+    padding-right: 15px;
+    padding-left: 15px;
+  }
+
+  .dialog-actions {
+    padding-right: 15px;
+    padding-left: 15px;
+  }
+}

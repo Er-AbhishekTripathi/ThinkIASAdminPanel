@@ -1,9 +1,10 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { ReactiveFormsModule, FormBuilder, FormGroup, Validators, FormArray, AbstractControl, ValidationErrors } from '@angular/forms';
+import { FormsModule, ReactiveFormsModule, FormBuilder, FormGroup, Validators, FormArray, AbstractControl, ValidationErrors } from '@angular/forms';
 import { AdminService } from '../../../shared/services/admin.service';
 import { HttpClientModule } from '@angular/common/http';
 import { DirectoryExplorerComponent } from '../../../shared/components/directory-explorer/directory-explorer.component';
+import { TopicwiseCategory, TopicwiseDirectoryService } from '../../../shared/services/topicwise-directory.service';
 
 // Custom validator for at least one language
 export function atLeastOneLanguageValidator(control: AbstractControl): ValidationErrors | null {
@@ -37,6 +38,7 @@ export function atLeastOneLanguageValidator(control: AbstractControl): Validatio
   standalone: true,
   imports: [
     CommonModule, 
+    FormsModule,
     ReactiveFormsModule, 
     HttpClientModule,
     DirectoryExplorerComponent
@@ -47,15 +49,37 @@ export function atLeastOneLanguageValidator(control: AbstractControl): Validatio
 export class SyllabusMasterComponent implements OnInit {
   // Main tabs - Added 'videos' option
   activeTab: 'upsc-syllabus' | 'topicwise' | 'videos' = 'upsc-syllabus';
+  examCategory: 'prelims' | 'mains' = 'prelims';
+  readonly prelimsVideoTabs = [
+    { id: 'current' as const, label: 'Current Affairs', category: 'current-affairs' },
+    { id: 'strategy' as const, label: 'Strategy Sessions', category: 'strategy-sessions' },
+    { id: 'mock' as const, label: 'Mock Interviews', category: 'mock-interviews' }
+  ];
+  readonly mainsVideoTabs = [
+    { id: 'gs1' as const, label: 'GS Paper 1 Videos', category: 'gs1-videos' },
+    { id: 'gs2' as const, label: 'GS Paper 2 Videos', category: 'gs2-videos' },
+    { id: 'gs3' as const, label: 'GS Paper 3 Videos', category: 'gs3-videos' },
+    { id: 'gs4' as const, label: 'GS Paper 4 Videos', category: 'gs4-videos' },
+    { id: 'essay' as const, label: 'Essay Writing Videos', category: 'essay-videos' },
+    { id: 'qualifying' as const, label: 'Qualifying Paper Videos', category: 'qualifying-paper-videos' }
+  ];
   
   // Syllabus subtabs
   syllabusSubTab: 'prelims' | 'mains' = 'prelims';
   
-  // Topicwise subtabs
-  topicwiseSubTab: 'prelims1' | 'prelims2' | 'gs1' | 'gs2' | 'gs3' | 'gs4' | 'essay' | 'optional' = 'prelims1';
+  topicwiseCategories: TopicwiseCategory[] = [];
+  activeTopicwiseCategoryKey: string | null = null;
+  topicwiseCategoriesLoading = false;
+  topicwiseCategoryFormVisible = false;
+  topicwiseCategorySaving = false;
+  topicwiseCategoryName = '';
+  topicwiseCategoryNameHi = '';
+  topicwiseCategoryGroup: 'prelims' | 'mains' = 'prelims';
+  topicwiseCategoryError = '';
+  topicwiseCategoryMessage = '';
   
   // Video subtabs
-  videoSubTab: 'gs1' | 'gs2' | 'gs3' | 'gs4' | 'essay' | 'strategy' | 'current' | 'mock' = 'gs1';
+  videoSubTab = 'current';
   
   // Forms (keep existing)
   prelimsForm: FormGroup;
@@ -81,6 +105,7 @@ export class SyllabusMasterComponent implements OnInit {
            (this.mainsData.gs3 && (this.mainsData.gs3.fileNameEnglish || this.mainsData.gs3.fileNameHindi)) ||
            (this.mainsData.gs4 && (this.mainsData.gs4.fileNameEnglish || this.mainsData.gs4.fileNameHindi)) ||
            (this.mainsData.essay && (this.mainsData.essay.fileNameEnglish || this.mainsData.essay.fileNameHindi)) ||
+           (this.mainsData.qualifying && (this.mainsData.qualifying.fileNameEnglish || this.mainsData.qualifying.fileNameHindi)) ||
            (this.mainsData.optionalSubjects && this.mainsData.optionalSubjects.length > 0);
   }
 
@@ -90,7 +115,8 @@ export class SyllabusMasterComponent implements OnInit {
 
   constructor(
     private fb: FormBuilder,
-    private adminService: AdminService
+    private adminService: AdminService,
+    private topicwiseDirectoryService: TopicwiseDirectoryService
   ) {
     this.prelimsForm = this.createPrelimsForm();
     this.mainsForm = this.createMainsForm();
@@ -99,6 +125,7 @@ export class SyllabusMasterComponent implements OnInit {
   ngOnInit() {
     this.loadPrelimsData();
     this.loadMainsData();
+    this.loadTopicwiseCategories();
   }
 
   // Main Tab Management - Added 'videos'
@@ -118,6 +145,8 @@ export class SyllabusMasterComponent implements OnInit {
   // Keep existing methods exactly as they are
   switchSyllabusSubTab(subtab: 'prelims' | 'mains'): void {
     this.syllabusSubTab = subtab;
+    this.examCategory = subtab;
+    this.topicwiseCategoryGroup = subtab;
     if (subtab === 'prelims') {
       this.loadPrelimsData();
     } else {
@@ -125,12 +154,124 @@ export class SyllabusMasterComponent implements OnInit {
     }
   }
 
-  switchTopicwiseSubTab(subtab: 'prelims1' | 'prelims2' | 'gs1' | 'gs2' | 'gs3' | 'gs4' | 'essay' | 'optional'): void {
-    this.topicwiseSubTab = subtab;
+  loadTopicwiseCategories(): void {
+    this.topicwiseCategoriesLoading = true;
+    this.topicwiseCategoryError = '';
+    this.topicwiseDirectoryService.getCategories().subscribe({
+      next: response => {
+        this.topicwiseCategories = response.categories || [];
+        const grouped = this.topicwiseCategoriesFor(this.examCategory);
+        if (!grouped.some(category => category.key === this.activeTopicwiseCategoryKey)) {
+          this.activeTopicwiseCategoryKey = grouped[0]?.key || this.topicwiseCategories[0]?.key || null;
+        }
+        this.topicwiseCategoriesLoading = false;
+      },
+      error: error => {
+        this.topicwiseCategoryError = error.error?.message || 'Could not load topicwise sections.';
+        this.topicwiseCategoriesLoading = false;
+      }
+    });
+  }
+
+  selectedTopicwiseCategory(): TopicwiseCategory | null {
+    return this.topicwiseCategoriesFor(this.examCategory).find(category => category.key === this.activeTopicwiseCategoryKey)
+      || this.topicwiseCategories.find(category => category.key === this.activeTopicwiseCategoryKey)
+      || null;
+  }
+
+  topicwiseCategoriesFor(group: 'prelims' | 'mains'): TopicwiseCategory[] {
+    return this.topicwiseCategories.filter(category => category.group === group);
+  }
+
+  videoTabsFor(group: 'prelims' | 'mains' = this.examCategory): { id: string; label: string; category: string }[] {
+    return group === 'mains' ? this.mainsVideoTabs : this.prelimsVideoTabs;
+  }
+
+  selectedVideoTab() {
+    return this.videoTabsFor().find(tab => tab.id === this.videoSubTab) || this.videoTabsFor()[0];
+  }
+
+  switchExamCategory(group: 'prelims' | 'mains'): void {
+    this.examCategory = group;
+    this.syllabusSubTab = group;
+    this.topicwiseCategoryGroup = group;
+    const topicwise = this.topicwiseCategoriesFor(group);
+    if (!topicwise.some(category => category.key === this.activeTopicwiseCategoryKey)) {
+      this.activeTopicwiseCategoryKey = topicwise[0]?.key || null;
+    }
+    const videos = this.videoTabsFor(group);
+    if (!videos.some(tab => tab.id === this.videoSubTab)) {
+      this.videoSubTab = videos[0].id;
+    }
+    if (this.activeTab === 'upsc-syllabus') {
+      this.switchSyllabusSubTab(group);
+    }
+  }
+
+  createTopicwiseCategory(): void {
+    const name = this.topicwiseCategoryName.trim();
+    const nameHi = this.topicwiseCategoryNameHi.trim();
+    if (!name) {
+      this.topicwiseCategoryError = 'Enter a section name.';
+      return;
+    }
+
+    this.topicwiseCategorySaving = true;
+    this.topicwiseCategoryError = '';
+    this.topicwiseCategoryMessage = '';
+    this.topicwiseDirectoryService.createCategory({
+      name,
+      nameHi,
+      group: this.topicwiseCategoryGroup
+    }).subscribe({
+      next: response => {
+        this.topicwiseCategories = [...this.topicwiseCategories, response.category]
+          .sort((left, right) => left.group.localeCompare(right.group) || left.name.localeCompare(right.name));
+        this.examCategory = response.category.group;
+        this.topicwiseCategoryGroup = response.category.group;
+        this.activeTopicwiseCategoryKey = response.category.key;
+        this.topicwiseCategoryName = '';
+        this.topicwiseCategoryNameHi = '';
+        this.topicwiseCategoryFormVisible = false;
+        this.topicwiseCategorySaving = false;
+        this.topicwiseCategoryMessage = 'Topicwise section created successfully.';
+      },
+      error: error => {
+        this.topicwiseCategoryError = error.error?.message || 'Could not create the topicwise section.';
+        this.topicwiseCategorySaving = false;
+      }
+    });
+  }
+
+  deleteTopicwiseCategory(category: TopicwiseCategory): void {
+    const confirmed = window.confirm(
+      `Permanently delete "${category.name}" and all folders and files inside it? This cannot be undone.`
+    );
+    if (!confirmed) return;
+
+    this.topicwiseCategorySaving = true;
+    this.topicwiseCategoryError = '';
+    this.topicwiseCategoryMessage = '';
+    this.topicwiseDirectoryService.deleteCategory(category._id).subscribe({
+      next: response => {
+        this.topicwiseCategories = this.topicwiseCategories.filter(item => item._id !== category._id);
+        if (this.activeTopicwiseCategoryKey === category.key) {
+          this.activeTopicwiseCategoryKey =
+            this.topicwiseCategoriesFor(this.examCategory)[0]?.key || this.topicwiseCategories[0]?.key || null;
+        }
+        this.topicwiseCategorySaving = false;
+        this.topicwiseCategoryMessage =
+          `"${category.name}" and ${response.deletedItemCount} folder/file item(s) deleted permanently.`;
+      },
+      error: error => {
+        this.topicwiseCategoryError = error.error?.message || 'Could not delete the topicwise section.';
+        this.topicwiseCategorySaving = false;
+      }
+    });
   }
 
   // New method for video subtabs
-  switchVideoSubTab(subtab: 'gs1' | 'gs2' | 'gs3' | 'gs4' | 'essay' | 'strategy' | 'current' | 'mock'): void {
+  switchVideoSubTab(subtab: string): void {
     this.videoSubTab = subtab;
   }
 
@@ -225,6 +366,14 @@ export class SyllabusMasterComponent implements OnInit {
         fileLinkHindi: ['', [Validators.pattern('https?://.+')]],
         descriptionHindi: ['']
       }, { validators: atLeastOneLanguageValidator }),
+      qualifying: this.fb.group({
+        fileNameEnglish: [''],
+        fileLinkEnglish: ['', [Validators.pattern('https?://.+')]],
+        descriptionEnglish: [''],
+        fileNameHindi: [''],
+        fileLinkHindi: ['', [Validators.pattern('https?://.+')]],
+        descriptionHindi: ['']
+      }, { validators: atLeastOneLanguageValidator }),
       optionalSubjects: this.fb.array([])
     });
   }
@@ -233,6 +382,7 @@ export class SyllabusMasterComponent implements OnInit {
   get mainsGs2Form(): FormGroup { return this.mainsForm.get('gs2') as FormGroup; }
   get mainsGs3Form(): FormGroup { return this.mainsForm.get('gs3') as FormGroup; }
   get mainsGs4Form(): FormGroup { return this.mainsForm.get('gs4') as FormGroup; }
+  get mainsQualifyingForm(): FormGroup { return this.mainsForm.get('qualifying') as FormGroup; }
   get mainsEssayForm(): FormGroup { return this.mainsForm.get('essay') as FormGroup; }
   get optionalSubjects(): FormArray { return this.mainsForm.get('optionalSubjects') as FormArray; }
 
@@ -327,7 +477,7 @@ export class SyllabusMasterComponent implements OnInit {
     this.optionalSubjects.clear();
 
     // Populate GS papers and Essay
-    ['essay', 'gs1', 'gs2', 'gs3', 'gs4'].forEach((paper) => {
+    ['essay', 'qualifying', 'gs1', 'gs2', 'gs3', 'gs4'].forEach((paper) => {
       if (data[paper]) {
         const paperForm = this.mainsForm.get(paper) as FormGroup;
         paperForm.patchValue({
@@ -407,6 +557,7 @@ export class SyllabusMasterComponent implements OnInit {
         gs3: this.mainsGs3Form.value,
         gs4: this.mainsGs4Form.value,
         essay: this.mainsEssayForm.value,
+        qualifying: this.mainsQualifyingForm.value,
         optionalSubjects: []
       };
 
@@ -572,7 +723,8 @@ clearMainsForm() {
     gs2: { fileNameEnglish: '', fileNameHindi: '' },
     gs3: { fileNameEnglish: '', fileNameHindi: '' },
     gs4: { fileNameEnglish: '', fileNameHindi: '' },
-    essay: { fileNameEnglish: '', fileNameHindi: '' }
+    essay: { fileNameEnglish: '', fileNameHindi: '' },
+    qualifying: { fileNameEnglish: '', fileNameHindi: '' }
   };
 }
 

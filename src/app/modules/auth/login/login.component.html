@@ -96,7 +96,7 @@
               class="admin-input"
               [class.error]="loginForm.get('password')?.invalid && loginForm.get('password')?.touched">
             <mat-icon class="input-icon">key</mat-icon>
-            <button type="button" class="toggle-password" (click)="hidePassword = !hidePassword">
+            <button type="button" class="toggle-password" [attr.aria-label]="hidePassword ? 'Show password' : 'Hide password'" (click)="hidePassword = !hidePassword">
               <mat-icon>{{ hidePassword ? 'visibility_off' : 'visibility' }}</mat-icon>
             </button>
           </div>

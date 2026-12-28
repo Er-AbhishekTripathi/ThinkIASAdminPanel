@@ -23,6 +23,14 @@ export interface Test {
   _id: string;
   title: string;
   description: string;
+  subject?: string;
+  optionalSubject?: string;
+  paper?: string;
+  qbankKind?: 'pre' | 'mains';
+  seriesKind?: 'pre' | 'mains';
+  introPage?: string;
+  introPageHi?: string;
+  introFontSize?: number;
   startTime: string;
   duration: number;
   questions: Question[];
@@ -206,15 +214,21 @@ export interface TestAnalytics {
 
 export interface TestRanking {
   _id: string;
+  test?: {
+    _id: string;
+    title: string;
+    startTime?: string;
+  } | null;
   student: {
     _id: string;
     fullName: string;
     email: string;
-  };
+  } | null;
   score: number;
   totalMarks: number;
-  percentage: number;
-  rank: number;
+  percentage: number | string;
+  rank?: number;
+  totalStudents?: number;
   submittedAt: string;
   timeTaken: number;
 }
@@ -287,8 +301,8 @@ export class TestService {
     return this.http.get<TestRanking[]>(`${this.apiUrl}/admin/results/${testId}`);
   }
 
-  getAllResults(): Observable<any[]> {
-    return this.http.get<any[]>(`${this.apiUrl}/admin/results`);
+  getAllResults(): Observable<TestRanking[]> {
+    return this.http.get<TestRanking[]>(`${this.apiUrl}/admin/results`);
   }
 
     getTestAnalytics(testId: string): Observable<TestAnalytics> {

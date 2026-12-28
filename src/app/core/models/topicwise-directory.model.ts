@@ -2,7 +2,7 @@ export interface TopicwiseDirectoryItem {
   _id: string;
   name: string;
   type: 'folder' | 'file';
-  category: 'gs1-analysis' | 'gs2-analysis' | 'gs3-analysis' | 'gs4-analysis' | 'essay-analysis' | 'optional-subjects';
+  category: string;
   path: string;
   fullPath: string;
   parent: string | null;

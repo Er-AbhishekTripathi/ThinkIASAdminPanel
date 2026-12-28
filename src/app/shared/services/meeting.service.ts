@@ -12,7 +12,7 @@ export interface Meeting {
   duration: number;
   meetingLink: string;
   videoLink?: string;
-  audience?: 'pre' | 'mains';
+  audience?: 'pre' | 'mains' | 'essay' | 'qualifying' | 'optional';
   status: 'upcoming' | 'completed' | 'cancelled';
   createdBy: string;
   createdAt: string;
@@ -25,7 +25,7 @@ export interface CreateMeetingRequest {
   meetingDate: string;
   duration?: number;
   meetingLink: string;
-  audience?: 'pre' | 'mains';
+  audience?: 'pre' | 'mains' | 'essay' | 'qualifying' | 'optional';
 }
 
 export interface UpdateMeetingRequest {
@@ -35,7 +35,7 @@ export interface UpdateMeetingRequest {
   duration?: number;
   meetingLink?: string;
   videoLink?: string;
-  audience?: 'pre' | 'mains';
+  audience?: 'pre' | 'mains' | 'essay' | 'qualifying' | 'optional';
 }
 
 export interface MeetingsResponse {

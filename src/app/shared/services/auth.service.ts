@@ -152,11 +152,11 @@ export class AuthService {
         if (!websitePagePaths.some(path => this.isAnnouncementItem(path))) {
           children.push({ name: 'Announcement Master', path: '/announcement-master', icon: 'campaign' });
         }
-        if (!websitePagePaths.some(path => this.isCareersItem(path))) {
-          children.push({ name: 'Careers', path: '/careers', icon: 'work' });
-        }
         if (!websitePagePaths.some(path => this.isAppSettingsItem(path))) {
           children.push({ name: 'App Settings', path: '/app-settings', icon: 'phone_android' });
+        }
+        if (!websitePagePaths.includes('/student-menu')) {
+          children.push({ name: 'Student Menu', path: '/student-menu', icon: 'menu' });
         }
 
         return {
@@ -166,7 +166,226 @@ export class AuthService {
       })
     );
 
-    return migratedItems.filter(item => item.name !== 'Question Management');
+    const adminTools = migratedItems.map(item =>
+      item.path === '/exam-monitoring' || item.path === 'exam-monitoring'
+        ? { ...item, name: 'Exam Monitoring', path: '/exam-monitoring', icon: 'videocam' }
+        : item
+    );
+    const isAdmin = this.currentUserSignal()?.role === 'admin';
+    const adminMenu = isAdmin
+      ? adminTools.map(item => {
+          if (item.name !== 'Mains Section') return item;
+          const children = [...(item.children || [])];
+          const mainsQuestionItems: MenuItem[] = [
+            { name: 'Mains Tag Management', path: '/mains-tag-master', icon: 'local_offer' },
+            { name: 'Mains Question Bank', path: '/mains-questions-master', icon: 'edit_note' }
+          ];
+          for (const mainsItem of mainsQuestionItems) {
+            if (!children.some(child => child.path === mainsItem.path)) {
+              children.push(mainsItem);
+            }
+          }
+          return { ...item, children };
+        })
+      : adminTools;
+    const hasMenuPath = (items: MenuItem[], paths: string[]): boolean =>
+      items.some(item =>
+        paths.includes(item.path) || (!!item.children && hasMenuPath(item.children, paths))
+      );
+    if (isAdmin && !hasMenuPath(adminMenu, ['/careers', 'careers', '/career', 'career'])) {
+      adminMenu.push({ name: 'Careers', path: '/careers', icon: 'work' });
+    }
+    if (isAdmin && !hasMenuPath(adminMenu, ['/exam-monitoring', 'exam-monitoring'])) {
+      adminMenu.push({ name: 'Exam Monitoring', path: '/exam-monitoring', icon: 'videocam' });
+    }
+    const isLegacyTestSeriesItem = (item: MenuItem) =>
+      item.name === 'Test Series' ||
+      item.path === '/prelims-test-series' ||
+      item.path === 'prelims-test-series' ||
+      item.path === '/mains-test-series' ||
+      item.path === 'mains-test-series';
+
+    const filterSectionLinks = (items: MenuItem[], sectionName = ''): MenuItem[] =>
+      items.reduce<MenuItem[]>((filteredItems, item) => {
+        const itemName = item.name?.trim().toLowerCase() || '';
+        const currentSection = itemName === 'prelims examination' || itemName === 'mains section'
+          ? itemName
+          : sectionName;
+        const children = item.children
+          ? filterSectionLinks(item.children, currentSection)
+          : undefined;
+        const isPrelimsLinkToRemove = currentSection === 'prelims examination' &&
+          ['manage tests', 'question bank', 'tag management'].includes(itemName);
+        const isMainsLinkToRemove = currentSection === 'mains section' &&
+          (
+            itemName === 'mains tag management' ||
+            item.path === '/mains-tag-master' ||
+            itemName === 'mains question bank' ||
+            item.path === '/mains-questions-master'
+          );
+        const isEmptySection = (itemName === 'prelims examination' || itemName === 'mains section') &&
+          !children?.length;
+
+        if (isPrelimsLinkToRemove || isMainsLinkToRemove || isEmptySection) {
+          return filteredItems;
+        }
+
+        filteredItems.push(item.children ? { ...item, children } : item);
+        return filteredItems;
+      }, []);
+
+    const visibleAdminMenu = filterSectionLinks(adminMenu
+      .filter(item => item.name !== 'Question Management' && !isLegacyTestSeriesItem(item))
+      .map(item => ({
+        ...item,
+        children: item.children
+          ?.filter(child => !isLegacyTestSeriesItem(child))
+          .map(child => ({
+            ...child,
+            children: child.children?.filter(grandchild => !isLegacyTestSeriesItem(grandchild))
+          }))
+      })));
+
+    if (this.currentUserSignal()?.role === 'admin' &&
+        !visibleAdminMenu.some(item => item.path === '/question-bank-suite' || item.path === 'question-bank-suite')) {
+      visibleAdminMenu.push({
+        name: 'Question Bank Suite',
+        path: '/question-bank-suite',
+        icon: 'inventory_2',
+        children: [
+          {
+            name: 'Prelims',
+            path: '',
+            icon: 'school',
+            children: [
+              { name: 'Question Bank', path: '/question-bank-suite/prelims/questions', icon: 'quiz' },
+              { name: 'Manage Tests', path: '/question-bank-suite/prelims/tests', icon: 'assignment' },
+              { name: 'Manage Test Series', path: '/question-bank-suite/prelims/test-series', icon: 'library_books' },
+              { name: 'Word Import', path: '/question-bank-suite/prelims/import', icon: 'upload_file' }
+            ]
+          },
+          {
+            name: 'Mains',
+            path: '',
+            icon: 'edit_note',
+            children: [
+              { name: 'Question Bank', path: '/question-bank-suite/mains/questions', icon: 'quiz' },
+              { name: 'Mains Mentorship', path: '/question-bank-suite/mains-mentorship', icon: 'assignment' },
+              { name: 'Manage Test Series', path: '/question-bank-suite/mains-test-series', icon: 'library_books' },
+              { name: 'Word Import', path: '/question-bank-suite/mains/import', icon: 'upload_file' },
+              { name: 'Essay', path: '/question-bank-suite/mains/essay/tests', icon: 'edit_note' },
+              { name: 'Qualifying Papers', path: '/question-bank-suite/mains/qualifying/tests', icon: 'menu_book' },
+              { name: 'Optional', path: '/question-bank-suite/mains/optional/tests', icon: 'library_books' }
+            ]
+          },
+          {
+            name: 'Setup',
+            path: '',
+            icon: 'settings',
+            children: [
+              { name: 'Master Data', path: '/question-bank-suite/master/exams', icon: 'account_balance' },
+              { name: 'Tag Management', path: '/question-bank-suite/setup/tags', icon: 'local_offer' },
+              { name: 'Settings & Backup', path: '/question-bank-suite/setup/settings', icon: 'settings_backup_restore' }
+            ]
+          }
+        ]
+      });
+    }
+
+    const suiteItem = visibleAdminMenu.find(item =>
+      item.path === '/question-bank-suite' || item.path === 'question-bank-suite'
+    );
+    const mainsGroup = suiteItem?.children?.find(item => item.name?.trim().toLowerCase() === 'mains');
+    if (mainsGroup) {
+      mainsGroup.children = this.withEssayTestLink(mainsGroup.children || []);
+    }
+
+    const suiteIndex = visibleAdminMenu.findIndex(item =>
+      item.path === '/question-bank-suite' || item.path === 'question-bank-suite'
+    );
+    const dashboardIndex = visibleAdminMenu.findIndex(item =>
+      item.name?.trim().toLowerCase() === 'dashboard' ||
+      item.path === '/dashboard' ||
+      item.path === 'dashboard'
+    );
+    if (suiteIndex !== -1 && dashboardIndex !== -1 && suiteIndex !== dashboardIndex + 1) {
+      const [suiteItem] = visibleAdminMenu.splice(suiteIndex, 1);
+      const updatedDashboardIndex = visibleAdminMenu.findIndex(item =>
+        item.name?.trim().toLowerCase() === 'dashboard' ||
+        item.path === '/dashboard' ||
+        item.path === 'dashboard'
+      );
+      visibleAdminMenu.splice(updatedDashboardIndex + 1, 0, suiteItem);
+    }
+
+    const renameMainsTestMenuItems = (items: MenuItem[], inMainsSection = false): MenuItem[] =>
+      items.map(item => {
+        const name = item.name?.trim().toLowerCase() || '';
+        const path = item.path || '';
+        const isMainsSection = name === 'mains' || name === 'mains section';
+        const belongsToMains = inMainsSection || isMainsSection;
+        const isMainsTestLink = path === '/question-bank-suite/mains-mentorship' ||
+          path === 'question-bank-suite/mains-mentorship' ||
+          path === '/question-bank-suite/mains/mentorship' ||
+          path === 'question-bank-suite/mains/mentorship' ||
+          path === '/question-bank-suite/mains/tests' ||
+          path === 'question-bank-suite/mains/tests' ||
+          (belongsToMains && (name === 'manage test' || name === 'manage tests'));
+        const isMainsTestSeriesLink = path === '/question-bank-suite/mains/test-series' ||
+          path === 'question-bank-suite/mains/test-series' ||
+          path === '/question-bank-suite/mains-test-series' ||
+          path === 'question-bank-suite/mains-test-series' ||
+          (belongsToMains && name === 'manage test series');
+
+        return {
+          ...item,
+          ...(isMainsTestLink ? { name: 'Mains Mentorship', path: '/question-bank-suite/mains-mentorship' } : {}),
+          ...(isMainsTestSeriesLink ? { path: '/question-bank-suite/mains-test-series' } : {}),
+          ...(item.children ? { children: renameMainsTestMenuItems(item.children, belongsToMains) } : {})
+        };
+      });
+
+    return this.flattenEssayMenuItems(renameMainsTestMenuItems(visibleAdminMenu));
+  }
+
+  private isEssayMenuItem(item: MenuItem): boolean {
+    const name = item.name?.trim().toLowerCase() || '';
+    const path = item.path || '';
+    return name === 'essay' || name.includes('essay') || path.includes('/mains/essay');
+  }
+
+  private withEssayTestLink(children: MenuItem[]): MenuItem[] {
+    const essayLink: MenuItem = {
+      name: 'Essay',
+      path: '/question-bank-suite/mains/essay/tests',
+      icon: 'edit_note'
+    };
+    const withoutEssay = children.filter(item => !this.isEssayMenuItem(item));
+    const extraLinks: MenuItem[] = [
+      essayLink,
+      { name: 'Qualifying Papers', path: '/question-bank-suite/mains/qualifying/tests', icon: 'menu_book' },
+      { name: 'Optional', path: '/question-bank-suite/mains/optional/tests', icon: 'library_books' }
+    ];
+    const withoutFeatureHubs = withoutEssay.filter(item => {
+      const name = item.name?.trim().toLowerCase() || '';
+      return name !== 'qualifying papers' && name !== 'optional';
+    });
+    return [...withoutFeatureHubs, ...extraLinks];
+  }
+
+  private flattenEssayMenuItems(items: MenuItem[]): MenuItem[] {
+    return items.map(item => {
+      if (this.isEssayMenuItem(item)) {
+        return {
+          name: 'Essay',
+          path: '/question-bank-suite/mains/essay/tests',
+          icon: item.icon || 'edit_note'
+        };
+      }
+      return item.children?.length
+        ? { ...item, children: this.flattenEssayMenuItems(item.children) }
+        : { ...item, children: undefined };
+    });
   }
 
   private normalizeLegacyQuestionManagementGroup(menuItems: MenuItem[]): MenuItem[] {

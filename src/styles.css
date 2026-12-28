@@ -3,6 +3,55 @@
   z-index: 3000 !important;
 }
 
+.admin-section-back-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0 0 16px;
+  padding: 8px 15px 8px 11px;
+  border: 1px solid #c7dced;
+  border-radius: 10px;
+  background: linear-gradient(120deg, #fff 0%, #f2f8fc 100%);
+  color: #1f4e79;
+  box-shadow: 0 3px 10px rgb(31 78 121 / 8%);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color .16s ease, background .16s ease, box-shadow .16s ease, transform .16s ease;
+}
+
+.admin-section-back-button:hover {
+  border-color: #85b4d7;
+  background: linear-gradient(120deg, #f3f9fd 0%, #e6f2fa 100%);
+  box-shadow: 0 6px 15px rgb(31 78 121 / 13%);
+  transform: translateY(-1px);
+}
+
+.admin-section-back-button i {
+  display: grid;
+  width: 22px;
+  height: 22px;
+  place-items: center;
+  border-radius: 7px;
+  background: #e4f0f8;
+  color: #286f9e;
+  font-size: 12px;
+}
+
+.admin-section-back-button:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+}
+
+@media (max-width: 600px) {
+  .admin-section-back-button {
+    max-width: 100%;
+    padding-right: 12px;
+    font-size: 12px;
+  }
+}
+
 /* Component modals render below the app shell's scoped styles, so keep them above the header globally. */
 .modal,
 .loading-overlay,
@@ -28,6 +77,151 @@ body :where(.modal-content, .editor, .dialog-container, .dialog-panel, .status-m
   max-height: calc(100vh - 90px);
   margin: 0 auto;
   overflow-y: auto;
+}
+
+.question-select-panel .mat-mdc-option {
+  height: auto !important;
+  min-height: 60px !important;
+  padding-top: 8px !important;
+  padding-bottom: 8px !important;
+}
+
+.question-select-panel .mat-mdc-option .mdc-list-item__primary-text {
+  width: 100%;
+  max-width: 100%;
+  overflow: visible;
+  white-space: normal;
+  text-overflow: clip;
+}
+
+.question-select-panel .question-option-content,
+.question-select-panel .question-preview {
+  min-width: 0;
+  width: 100%;
+}
+
+.question-select-panel .mat-pseudo-checkbox {
+  display: none !important;
+}
+
+.question-select-panel .question-text-preview {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.question-select-panel .question-meta {
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 6px 12px;
+}
+
+.question-select-panel .question-id {
+  overflow-wrap: anywhere;
+}
+
+.qbank-question-editor-dialog .mat-mdc-dialog-surface {
+  overflow: hidden;
+  border-radius: 16px;
+}
+
+.series-list-filter-bar .mat-mdc-select-value {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.series-list-filter-bar .mat-mdc-select-value-text {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.series-list-filter-bar .mat-mdc-form-field-subscript-wrapper {
+  display: none;
+}
+
+.mat-mdc-select-panel .mat-mdc-option {
+  min-height: 40px;
+  padding-left: 14px;
+  padding-right: 14px;
+}
+
+.mat-mdc-select-panel .mdc-list-item__primary-text {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Shared action-button semantics across the Admin portal */
+button.edit-button,
+button.edit-btn,
+button.btn-edit,
+button[class*="edit-profile"],
+button[class*="tag-edit"] {
+  border-color: #166534 !important;
+  background: #166534 !important;
+  color: #fff !important;
+}
+
+button.edit-button:hover,
+button.edit-btn:hover,
+button.btn-edit:hover,
+button[class*="edit-profile"]:hover,
+button[class*="tag-edit"]:hover {
+  border-color: #14532d !important;
+  background: #14532d !important;
+  color: #fff !important;
+}
+
+button.danger,
+button.danger:hover,
+button.delete-button,
+button.delete-btn,
+button.btn-delete,
+button.btn-danger,
+button.btn-outline-danger,
+button[class*="catalog-mini-danger"],
+button[class*="tag-delete"],
+button[color="warn"],
+.mat-mdc-button-base[color="warn"],
+.mat-mdc-raised-button[color="warn"],
+.mat-mdc-flat-button[color="warn"],
+.mat-mdc-outlined-button[color="warn"] {
+  border-color: #dc2626 !important;
+  background: #dc2626 !important;
+  color: #fff !important;
+}
+
+button.danger:hover,
+button.delete-button:hover,
+button.delete-btn:hover,
+button.btn-delete:hover,
+button.btn-danger:hover,
+button.btn-outline-danger:hover,
+button[class*="tag-delete"]:hover,
+button[color="warn"]:hover,
+.mat-mdc-button-base[color="warn"]:hover,
+.mat-mdc-raised-button[color="warn"]:hover,
+.mat-mdc-flat-button[color="warn"]:hover,
+.mat-mdc-outlined-button[color="warn"]:hover {
+  border-color: #b91c1c !important;
+  background: #b91c1c !important;
+  color: #fff !important;
+}
+
+button.reopen-button {
+  border-color: #ea580c !important;
+  background: #ea580c !important;
+  color: #fff !important;
+}
+
+button.reopen-button:hover {
+  border-color: #c2410c !important;
+  background: #c2410c !important;
+  color: #fff !important;
 }
 
 @media (max-width: 600px) {
@@ -71,6 +265,25 @@ body {
   --admin-section-radius: 16px;
 }
 
+/* Use one shared workspace inset for every routed Admin page. */
+.content-wrapper > *:not(router-outlet) {
+  display: block;
+  width: 100% !important;
+  max-width: none !important;
+  min-width: 0;
+  margin: 0 !important;
+  box-sizing: border-box;
+}
+
+.content-wrapper > *:not(router-outlet) > :first-child {
+  width: 100% !important;
+  max-width: none !important;
+  min-width: 0;
+  margin: 0 !important;
+  padding: 0 0 24px !important;
+  box-sizing: border-box;
+}
+
 /* Consistent rounded surfaces across admin sections */
 .content-wrapper :where(section, article, form, .card, .panel, .listing-section, .table-container, .form-card, .editor-card, .editor-panel, .applications-panel, .faq-card, .language-section, .paper-display, .form-section, .preview-section, .syllabus-display-section) {
   border-radius: var(--admin-section-radius);
@@ -106,7 +319,7 @@ body button:not([mat-icon-button]) {
   transition: transform .2s ease, box-shadow .2s ease, background .2s ease;
 }
 
-body button:not([mat-icon-button]):hover:not(:disabled) {
+body button:not([mat-icon-button]):not(.toggle-password):not(.password-toggle):hover:not(:disabled) {
   transform: translateY(-1px);
 }
 
@@ -267,4 +480,11 @@ body button:not([mat-icon-button]):hover:not(:disabled) {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+body.admin-recording-viewer-open .app-sidenav {
+  display: none !important;
+}
+
+body.admin-recording-viewer-open .main-container > .mat-drawer-content {
+  margin-left: 0 !important;
 }

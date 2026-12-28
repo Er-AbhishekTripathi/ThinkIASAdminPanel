@@ -9,6 +9,8 @@ export interface ModelAnswerData {
   answerHindi: string;
   modelAnswerPDF: string;
   modelAnswerPDFHi: string;
+  releaseStartAt: string;
+  releaseEndAt: string;
   isActive: boolean;
 }
 
@@ -20,6 +22,7 @@ export interface Question {
 
 export interface AnswerWriting {
   _id: string;
+  category?: 'mains' | 'essay' | 'qualifying' | 'optional';
   name: string;
   nameHi?: string;
   description: string;
@@ -89,8 +92,9 @@ export class AnswerWritingService {
   }
 
   // Student routes (with language param)
-  getAvailableExercises(lang: string = 'en'): Observable<any> {
-    return this.http.get(`${this.apiUrl}/answer-writing/available?lang=${lang}`);
+  getAvailableExercises(lang: string = 'en', category?: 'mains' | 'essay' | 'qualifying' | 'optional'): Observable<any> {
+    const params = category ? `&category=${category}` : '';
+    return this.http.get(`${this.apiUrl}/answer-writing/available?lang=${lang}${params}`);
   }
 
   getExerciseById(id: string, lang: string = 'en'): Observable<any> {
@@ -110,12 +114,13 @@ submitAnswers(id: string, answers: AnswerSubmission[]): Observable<any> {
 }
 
 // In answer-writing.service.ts
-getAllExercisesAdmin(search?: string, status?: string, fromDate?: string, toDate?: string): Observable<any> {
+getAllExercisesAdmin(search?: string, status?: string, fromDate?: string, toDate?: string, category?: 'mains' | 'essay' | 'qualifying' | 'optional'): Observable<any> {
   let url = `${this.apiUrl}/answer-writing/admin/all?`;
   if (search) url += `search=${search}&`;
   if (status) url += `status=${status}&`;
   if (fromDate) url += `fromDate=${fromDate}&`;
-  if (toDate) url += `toDate=${toDate}`;
+  if (toDate) url += `toDate=${toDate}&`;
+  if (category) url += `category=${category}`;
   return this.http.get(url);
 }
 

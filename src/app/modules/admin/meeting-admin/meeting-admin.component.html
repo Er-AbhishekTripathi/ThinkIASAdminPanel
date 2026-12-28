@@ -1,9 +1,13 @@
 <div class="meeting-container" [class.mains-mentorship]="audience === 'mains'">
+  <button type="button" class="admin-section-back-button" (click)="goBack()">
+    <i class="fa fa-arrow-left" aria-hidden="true"></i>
+    Back to Branch home page
+  </button>
   <!-- Header -->
   <div class="meeting-header">
     <div class="header-content">
       <i class="fa header-icon" [ngClass]="audience === 'mains' ? 'fa-file-alt' : 'fa-clipboard-list'"></i>
-      <h2>{{ audience === 'mains' ? 'Mains Mentorship Planner' : 'Prelims Mentorship Planner' }}</h2>
+      <h2>{{ audience === 'essay' ? 'Essay Mentorship Sessions' : audience === 'mains' ? 'Mains Mentorship Planner' : 'Prelims Mentorship Planner' }}</h2>
     </div>
     <div class="header-actions">
       <button class="btn btn-primary" (click)="openCreateModal()">
@@ -12,6 +16,7 @@
       </button>
     </div>
   </div>
+  <app-feature-hub-tabs></app-feature-hub-tabs>
 
   <!-- Messages -->
   <div class="messages-container" *ngIf="successMessage || errorMessage">
@@ -206,13 +211,6 @@
       </button>
     </div>
     <div class="modal-body">
-      <div class="form-group">
-        <label>Audience *</label>
-        <select [(ngModel)]="newMeeting.audience" class="form-control">
-          <option value="pre">Prelims mentorship</option>
-          <option value="mains">Mains mentorship</option>
-        </select>
-      </div>
       <div class="form-group">
         <label>Meeting Title *</label>
         <input type="text" [(ngModel)]="newMeeting.title" 

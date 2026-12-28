@@ -1,31 +1,71 @@
 <main class="profile-page">
   <a routerLink="/students-list" class="back-link"><span>←</span>{{ 'Back to students' | t }}</a>
   <p role="alert" class="error-message" *ngIf="error">{{ error }}</p>
+  <p role="status" class="success-message" *ngIf="passwordMessage">{{ passwordMessage | t }}</p>
 
   <section class="profile-hero" *ngIf="student">
     <div class="identity">
       <div class="avatar">{{ student.fullName?.charAt(0) | uppercase }}</div>
       <div><span class="eyebrow">STUDENT PROFILE</span><h1>{{ student.fullName }}</h1><p>{{ student.email }}</p></div>
     </div>
-    <div class="hero-actions"><span class="status-badge" [class.inactive]="student.isActive === false"><span class="status-dot"></span>{{ (student.isActive === false ? 'Inactive' : 'Active') | t }}</span><button class="status-button" [class.activate]="student.isActive === false" [disabled]="saving" (click)="toggleStatus()">{{ (student.isActive === false ? 'Activate account' : 'Deactivate account') | t }}</button></div>
+    <div class="hero-actions"><span class="status-badge" [class.inactive]="student.isActive === false" [class.blocked]="student.isBlocked === true"><span class="status-dot"></span>{{ (student.isBlocked === true ? 'Blocked' : (student.isActive === false ? 'Inactive' : 'Active')) | t }}</span><button class="status-button" [class.activate]="student.isActive === false" [disabled]="saving" (click)="toggleStatus()">{{ (student.isActive === false ? 'Activate account' : 'Deactivate account') | t }}</button><button class="status-button block-button" [class.unblock]="student.isBlocked === true" [disabled]="saving" (click)="toggleBlock()">{{ (student.isBlocked === true ? 'Unblock account' : 'Block account') | t }}</button></div>
   </section>
 
   <section class="summary-grid" *ngIf="student">
     <div class="summary-tile"><span class="tile-icon">▣</span><div><small>{{ 'Current Plan' | t }}</small><strong>{{ student.type | uppercase }}</strong></div></div>
-    <div class="summary-tile"><span class="tile-icon">✓</span><div><small>{{ 'Account status' | t }}</small><strong>{{ (student.isActive === false ? 'Inactive' : 'Active') | t }}</strong></div></div>
+    <div class="summary-tile"><span class="tile-icon">✓</span><div><small>{{ 'Account status' | t }}</small><strong>{{ (student.isBlocked === true ? 'Blocked' : (student.isActive === false ? 'Inactive' : 'Active')) | t }}</strong></div></div>
     <div class="summary-tile"><span class="tile-icon">◷</span><div><small>{{ 'Joined date' | t }}</small><strong>{{ student.createdAt | date:'mediumDate' }}</strong></div></div>
   </section>
 
   <section class="details-card" *ngIf="student">
-    <div class="section-title"><div><span class="eyebrow">ACCOUNT INFORMATION</span><h2>{{ 'Student details' | t }}</h2></div></div>
-    <div class="details-grid">
-      <div class="detail-item"><span class="detail-label">{{ 'Full name' | t }}</span><strong>{{ student.fullName }}</strong></div>
-      <div class="detail-item"><span class="detail-label">{{ 'Email' | t }}</span><strong>{{ student.email }}</strong></div>
-      <div class="detail-item"><span class="detail-label">{{ 'Phone' | t }}</span><strong>{{ student.phone || 'Not provided' }}</strong></div>
-      <div class="detail-item"><span class="detail-label">{{ 'Plan activated' | t }}</span><strong>{{ student.planActivatedAt ? (student.planActivatedAt | date:'medium') : ('Not activated' | t) }}</strong></div>
-      <div class="detail-item"><span class="detail-label">{{ 'Joined' | t }}</span><strong>{{ student.createdAt | date:'medium' }}</strong></div>
-      <div class="detail-item"><span class="detail-label">{{ 'Plan expiry' | t }}</span><strong>{{ student.planExpiryAt ? (student.planExpiryAt | date:'medium') : ('Not available' | t) }}</strong></div>
+    <div class="section-title">
+      <div><span class="eyebrow">ACCOUNT INFORMATION</span><h2>{{ 'Student details' | t }}</h2></div>
+    <div class="details-actions" *ngIf="!editing"><button type="button" class="cancel-button password-open-button" [disabled]="saving" (click)="openPasswordSection()">{{ 'Change password' | t }}</button><button type="button" class="edit-button" [disabled]="saving" (click)="startEditing()">{{ 'Edit details' | t }}</button></div>
+    <div class="details-actions" *ngIf="editing"><button type="button" class="cancel-button" [disabled]="saving" (click)="cancelEditing()">{{ 'Cancel' | t }}</button><button type="submit" class="edit-button" form="student-details-form" [disabled]="saving || studentDetailsForm.invalid">{{ 'Save changes' | t }}</button></div>
     </div>
+    <form id="student-details-form" #studentDetailsForm="ngForm" (ngSubmit)="saveDetails()">
+      <div class="details-grid">
+        <div class="detail-item"><label class="detail-label" for="student-full-name">{{ 'Full name' | t }}</label><input *ngIf="editing" id="student-full-name" name="fullName" [(ngModel)]="profileForm.fullName" required><strong *ngIf="!editing">{{ student.fullName }}</strong></div>
+        <div class="detail-item"><label class="detail-label" for="student-email">{{ 'Email' | t }}</label><input *ngIf="editing" id="student-email" name="email" type="email" [(ngModel)]="profileForm.email" required email><strong *ngIf="!editing">{{ student.email }}</strong></div>
+        <div class="detail-item"><label class="detail-label" for="student-phone">{{ 'Phone' | t }}</label><input *ngIf="editing" id="student-phone" name="phone" type="tel" [(ngModel)]="profileForm.phone" required><strong *ngIf="!editing">{{ student.phone || 'Not provided' }}</strong></div>
+        <div class="detail-item"><span class="detail-label">{{ 'Plan activated' | t }}</span><strong>{{ student.planActivatedAt ? (student.planActivatedAt | date:'medium') : ('Not activated' | t) }}</strong></div>
+        <div class="detail-item"><span class="detail-label">{{ 'Joined' | t }}</span><strong>{{ student.createdAt | date:'medium' }}</strong></div>
+        <div class="detail-item"><span class="detail-label">{{ 'Plan expiry' | t }}</span><strong>{{ student.planExpiryAt ? (student.planExpiryAt | date:'medium') : ('Not available' | t) }}</strong></div>
+      </div>
+    </form>
+  </section>
+
+  <section class="details-card password-card" *ngIf="student && passwordSectionOpen">
+    <div class="section-title">
+      <div><span class="eyebrow">{{ 'SECURITY' | t }}</span><h2>{{ 'Change student password' | t }}</h2></div>
+    </div>
+    <form #passwordResetForm="ngForm" (ngSubmit)="resetPassword()">
+      <div class="details-grid">
+        <div class="detail-item">
+          <label class="detail-label" for="student-new-password">{{ 'New password' | t }}</label>
+          <div class="password-input-wrap">
+            <input id="student-new-password" name="newPassword" [type]="showNewPassword ? 'text' : 'password'" autocomplete="new-password" [(ngModel)]="passwordForm.newPassword" required minlength="6">
+            <button type="button" class="password-toggle" [attr.aria-label]="(showNewPassword ? 'Hide password' : 'Show password') | t" (click)="showNewPassword = !showNewPassword">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path *ngIf="!showNewPassword" d="M12 5c-5 0-9.3 3.1-11 7 1.7 3.9 6 7 11 7s9.3-3.1 11-7c-1.7-3.9-6-7-11-7Zm0 11a4 4 0 1 1 0-8 4 4 0 0 1 0 8Z"/><path *ngIf="showNewPassword" d="m3 2 19 19-1.4 1.4-3.2-3.2A12.6 12.6 0 0 1 12 20c-5 0-9.3-3.1-11-8a13.6 13.6 0 0 1 4.2-5.3L1.6 3.4 3 2Zm6.2 6.2A4 4 0 0 0 14.8 14l-5.6-5.8ZM12 5c5 0 9.3 3.1 11 7a13.2 13.2 0 0 1-3.6 4.8l-2.1-2.1a6 6 0 0 0-8-8l-1.8-1.8A13.2 13.2 0 0 1 12 5Z"/></svg>
+            </button>
+          </div>
+        </div>
+        <div class="detail-item">
+          <label class="detail-label" for="student-confirm-password">{{ 'Confirm new password' | t }}</label>
+          <div class="password-input-wrap">
+            <input id="student-confirm-password" name="confirmPassword" [type]="showConfirmPassword ? 'text' : 'password'" autocomplete="new-password" [(ngModel)]="passwordForm.confirmPassword" required>
+            <button type="button" class="password-toggle" [attr.aria-label]="(showConfirmPassword ? 'Hide password' : 'Show password') | t" (click)="showConfirmPassword = !showConfirmPassword">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path *ngIf="!showConfirmPassword" d="M12 5c-5 0-9.3 3.1-11 7 1.7 3.9 6 7 11 7s9.3-3.1 11-7c-1.7-3.9-6-7-11-7Zm0 11a4 4 0 1 1 0-8 4 4 0 0 1 0 8Z"/><path *ngIf="showConfirmPassword" d="m3 2 19 19-1.4 1.4-3.2-3.2A12.6 12.6 0 0 1 12 20c-5 0-9.3-3.1-11-8a13.6 13.6 0 0 1 4.2-5.3L1.6 3.4 3 2Zm6.2 6.2A4 4 0 0 0 14.8 14l-5.6-5.8ZM12 5c5 0 9.3 3.1 11 7a13.2 13.2 0 0 1-3.6 4.8l-2.1-2.1a6 6 0 0 0-8-8l-1.8-1.8A13.2 13.2 0 0 1 12 5Z"/></svg>
+            </button>
+          </div>
+        </div>
+        <p class="password-hint" *ngIf="(passwordForm.newPassword || passwordForm.confirmPassword) && !passwordsMatch">{{ 'Passwords must match and contain at least 6 characters.' | t }}</p>
+      </div>
+      <div class="details-actions password-actions">
+        <button type="button" class="cancel-button" [disabled]="saving" (click)="closePasswordSection()">{{ 'Cancel' | t }}</button>
+        <button type="submit" class="edit-button" [disabled]="saving || passwordResetForm.invalid || !passwordsMatch">{{ 'Update password' | t }}</button>
+      </div>
+    </form>
   </section>
 
   <div class="profile-loading" *ngIf="!student && !error"><span></span><p>{{ 'Loading student profile...' | t }}</p></div>

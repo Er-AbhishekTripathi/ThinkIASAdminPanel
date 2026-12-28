@@ -19,6 +19,11 @@
     <mat-card *ngFor="let test of tests()" class="test-card">
       <mat-card-header>
         <mat-card-title>{{ test.title }}</mat-card-title>
+        <div class="test-card-subject-row">
+          <span *ngIf="isMainsTest(test)" class="stage-subject-pill">Mains</span>
+          <span *ngIf="testSubjectLabel(test)" class="subject-pill">Subject: {{ testSubjectLabel(test) }}</span>
+          <span *ngIf="test.optionalSubject" class="subject-pill optional-subject-pill">Optional: {{ test.optionalSubject }}</span>
+        </div>
         <mat-card-subtitle>
           <div><mat-icon aria-hidden="true">event</mat-icon><span>Starts: {{ test.startTime | date:'medium' }}</span></div>
           <div><mat-icon aria-hidden="true">event_available</mat-icon><span>Ends: {{ test.endTime | date:'medium' }}</span></div>
@@ -29,7 +34,7 @@
         </mat-card-subtitle>
       </mat-card-header>
       <mat-card-content>
-        <div class="test-description"><mat-icon aria-hidden="true">description</mat-icon><div><span>Description</span><p>{{ test.description || 'No description added.' }}</p></div></div>
+        <div class="test-description"><mat-icon aria-hidden="true">description</mat-icon><div><span>Description</span><div [innerHTML]="test.description || 'No description added.'"></div></div></div>
         <div class="test-stats">
           <div class="test-stat"><mat-icon aria-hidden="true">quiz</mat-icon><div><span>Total Questions</span><strong>{{ test.questionUids?.length || test.totalQuestions }}</strong></div></div>
           <div class="test-stat"><mat-icon aria-hidden="true">star</mat-icon><div><span>Marks Per Question</span><strong>{{ test.marksPerQuestion }}</strong></div></div>
@@ -72,7 +77,7 @@
             <mat-icon>delete</mat-icon>
             Delete
           </button>
-          <button mat-button (click)="reopenTest(test)">
+          <button mat-button class="reopen-button" (click)="reopenTest(test)">
             <mat-icon>lock_open</mat-icon>
             Reopen for student
           </button>
@@ -174,14 +179,33 @@
       <p><strong>Test:</strong> {{ selectedTest.title }}</p>
 
       <div class="form-group">
-        <label class="ckeditor-label">Introduction Text *</label>
+        <label class="ckeditor-label">Introduction Text (English)</label>
         <ckeditor
           [editor]="Editor"
           [config]="editorConfig"
           [formControl]="introContent"
           class="ckeditor-full-width">
         </ckeditor>
-        <small class="form-text">Add introduction/instructions for this test. Leave empty to remove.</small>
+        <small class="form-text">Add English introduction/instructions for this test.</small>
+      </div>
+
+      <div class="form-group">
+        <label class="ckeditor-label">परिचय (Hindi)</label>
+        <ckeditor
+          [editor]="Editor"
+          [config]="editorConfig"
+          [formControl]="introContentHi"
+          class="ckeditor-full-width">
+        </ckeditor>
+        <small class="form-text">हिंदी में परिचय/निर्देश लिखें। खाली छोड़ने पर हिंदी परिचय नहीं दिखेगा।</small>
+      </div>
+
+      <div class="form-group intro-font-size-control">
+        <label for="introFontSize">Introduction font size</label>
+        <select id="introFontSize" name="introFontSize" [(ngModel)]="introFontSize">
+          <option *ngFor="let size of introFontSizes" [ngValue]="size">{{ size }} px</option>
+        </select>
+        <small class="form-text">Applied to the introduction shown to students.</small>
       </div>
     </div>
 
@@ -210,7 +234,16 @@
     </div>
 
     <div class="video-link-modal-body intro-content-container">
-      <div class="intro-content" [innerHTML]="getSafeIntroHtml(selectedTest.introPage)"></div>
+      <div class="intro-preview-language">
+        <button type="button" [class.active]="introPreviewLanguage === 'english'"
+          (click)="introPreviewLanguage = 'english'">English</button>
+        <button type="button" [class.active]="introPreviewLanguage === 'hindi'"
+          (click)="introPreviewLanguage = 'hindi'">हिन्दी</button>
+      </div>
+      <div class="intro-content" [style.fontSize.px]="selectedTest.introFontSize || 18"
+        [innerHTML]="getSafeIntroHtml(introPreviewLanguage === 'hindi'
+          ? (selectedTest.introPageHi || selectedTest.introPage)
+          : selectedTest.introPage)"></div>
     </div>
 
     <div class="video-link-modal-footer">

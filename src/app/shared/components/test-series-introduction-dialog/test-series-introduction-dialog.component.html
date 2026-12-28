@@ -1,0 +1,35 @@
+<section class="introduction-dialog">
+  <header class="dialog-header">
+    <span class="header-icon"><mat-icon>translate</mat-icon></span>
+    <div class="header-copy">
+      <span class="eyebrow">TEST SERIES</span>
+      <h2 mat-dialog-title id="test-series-introduction-title">{{ 'Add / Edit Introduction' | t }}</h2>
+    </div>
+    <button mat-icon-button type="button" mat-dialog-close [attr.aria-label]="'Close' | t">
+      <mat-icon>close</mat-icon>
+    </button>
+  </header>
+
+  <mat-dialog-content class="dialog-content">
+    <p class="dialog-hint">{{ 'Add an introduction in English and Hindi for this test series.' | t }}</p>
+    <div class="editor-grid">
+      <div class="rich-text-field">
+        <label class="rich-text-label">{{ 'Introduction (English)' | t }}</label>
+        <ckeditor [editor]="Editor" [config]="editorConfig" [(ngModel)]="intro"
+                  name="seriesIntroductionEnglish" [ngModelOptions]="{standalone: true}"></ckeditor>
+      </div>
+      <div class="rich-text-field">
+        <label class="rich-text-label">{{ 'Introduction (Hindi)' | t }}</label>
+        <ckeditor [editor]="Editor" [config]="editorConfig" [(ngModel)]="introHi"
+                  name="seriesIntroductionHindi" [ngModelOptions]="{standalone: true}"></ckeditor>
+      </div>
+    </div>
+  </mat-dialog-content>
+
+  <mat-dialog-actions align="end" class="dialog-actions">
+    <button mat-stroked-button type="button" mat-dialog-close>{{ 'Cancel' | t }}</button>
+    <button mat-flat-button color="primary" type="button" (click)="save()">
+      <mat-icon>save</mat-icon>{{ 'Save Introduction' | t }}
+    </button>
+  </mat-dialog-actions>
+</section>

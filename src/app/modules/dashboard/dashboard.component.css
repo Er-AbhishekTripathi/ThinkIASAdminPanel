@@ -39,6 +39,8 @@
 .stat-card-results { border-color: #f1d4c8; border-top-color: #e06a3b; box-shadow: 0 8px 20px rgba(224, 106, 59, 0.16), -6px 4px 16px rgba(37, 99, 235, 0.08), 6px -3px 14px rgba(15, 159, 143, 0.07); }
 .stat-card-prelims { border-color: #c6e8e1; border-top-color: #16806b; box-shadow: 0 8px 20px rgba(22, 128, 107, 0.14), -6px 4px 16px rgba(37, 99, 235, 0.06), 6px -3px 14px rgba(224, 106, 59, 0.06); }
 .stat-card-mains { border-color: #f1d4c8; border-top-color: #bd6b39; box-shadow: 0 8px 20px rgba(189, 107, 57, 0.14), -6px 4px 16px rgba(37, 99, 235, 0.06), 6px -3px 14px rgba(15, 159, 143, 0.06); }
+.stat-card-prelims-series { border-color: #bed5eb; border-top-color: #2563eb; }
+.stat-card-mains-series { border-color: #dacff0; border-top-color: #6d5ba6; }
 .stat-card-questions { border-color: #d8d4ef; border-top-color: #6d5ba6; box-shadow: 0 8px 20px rgba(109, 91, 166, 0.13), -6px 4px 16px rgba(15, 159, 143, 0.06), 6px -3px 14px rgba(224, 106, 59, 0.06); }
 .stat-card-support { border-color: #c8e2eb; border-top-color: #27728a; box-shadow: 0 8px 20px rgba(39, 114, 138, 0.13), -6px 4px 16px rgba(15, 159, 143, 0.06), 6px -3px 14px rgba(224, 106, 59, 0.06); }
 .stat-card-quizzes { border-color: #f1d4c8; border-top-color: #c4512d; box-shadow: 0 8px 20px rgba(196, 81, 45, 0.13), -6px 4px 16px rgba(37, 99, 235, 0.06), 6px -3px 14px rgba(15, 159, 143, 0.06); }

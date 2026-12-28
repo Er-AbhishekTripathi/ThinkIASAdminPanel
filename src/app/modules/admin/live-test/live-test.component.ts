@@ -1,6 +1,6 @@
 import { SubmissionPdfComponent } from '../../../shared/components/submission-pdf/submission-pdf.component';
 // admin-live-test.component.ts
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { environment } from '../../../../environment/environment';
 import { TranslatePipe } from '../../../shared/i18n/translate.pipe';
 import { LanguageService } from '../../../shared/i18n/language.service';
@@ -29,6 +29,9 @@ import { MatCheckboxModule } from '@angular/material/checkbox';
 import { debounceTime, distinctUntilChanged, Subject, takeUntil } from 'rxjs';
 
 import { FormsModule } from '@angular/forms';
+import { ActivatedRoute, Router } from '@angular/router';
+import { FeatureHubTabsComponent } from '../question-bank-suite/feature-hub-tabs.component';
+import { featureBranchHomePath } from '../question-bank-suite/feature-hub';
 import { LiveTestService } from '../../../shared/services/live-test.service';
 import { ConfirmDialogService } from '../../../shared/services/confirm-dialog.service';
 import { ReopenExamDialogComponent } from '../../tests/reopen-exam-dialog/reopen-exam-dialog.component';
@@ -124,7 +127,8 @@ const meetLinkValidator = (control: AbstractControl): ValidationErrors | null =>
     MatProgressSpinnerModule,
     MatBadgeModule,
     MatSlideToggleModule,
-    MatCheckboxModule
+    MatCheckboxModule,
+    FeatureHubTabsComponent
   ],
 
 
@@ -132,7 +136,19 @@ const meetLinkValidator = (control: AbstractControl): ValidationErrors | null =>
   styleUrls: ['./live-test.component.css']
 })
 export class AdminLiveTestComponent implements OnInit, OnDestroy {
+  private router = inject(Router);
+
+  goBack(): void {
+    void this.router.navigateByUrl(featureBranchHomePath(this.contentSection));
+  }
+
   private http = inject(HttpClient);
+  private route = inject(ActivatedRoute);
+  essayMode = false;
+  mainsMode = false;
+  essaySubject = '';
+  contentSection = 'mains';
+  scopedSubject = '';
   readonly language = inject(LanguageService);
   openSubmissionFile(submissionId: string) { this.dialog.open(SubmissionPdfComponent, {data:{submissionId},width:'95vw',maxWidth:'1100px'}); }
   submissions: any[] = [];
@@ -160,7 +176,9 @@ export class AdminLiveTestComponent implements OnInit, OnDestroy {
     this.currentSubmissionsPage = 1;
     this.submissionsTitle = test ? this.language.content(test.title, test.titleHi) : 'All submissions';
     this.submissions = []; this.submissionsError = '';
-    this.http.get<any>(environment.apiUrl + '/live-tests/' + (test ? test._id + '/submissions' : 'admin/submissions')).subscribe({next: r => {this.submissions = r.data || []; if(test) test.submissionCount = this.submissions.length; this.submissionsLoading = false;}, error: e => {this.submissionsError = e.error?.message || 'Unable to load submissions.'; this.submissionsLoading = false;}});
+    const section = this.essayMode ? 'essay' : this.mainsMode ? 'mains' : '';
+    const params = !test && section ? new HttpParams().set('section', section) : undefined;
+    this.http.get<any>(environment.apiUrl + '/live-tests/' + (test ? test._id + '/submissions' : 'admin/submissions'), { params }).subscribe({next: r => {this.submissions = r.data || []; if(test) test.submissionCount = this.submissions.length; this.submissionsLoading = false;}, error: e => {this.submissionsError = e.error?.message || 'Unable to load submissions.'; this.submissionsLoading = false;}});
   }
   // ============================================
   // VIEW CHILDREN
@@ -219,6 +237,13 @@ export class AdminLiveTestComponent implements OnInit, OnDestroy {
   // LIFECYCLE HOOKS
   // ============================================
   ngOnInit() {
+    this.route.data.subscribe(data => {
+      this.contentSection = typeof data['section'] === 'string' ? data['section'] : 'mains';
+      this.scopedSubject = typeof data['subject'] === 'string' ? data['subject'] : '';
+      this.essayMode = this.contentSection === 'essay';
+      this.mainsMode = this.contentSection === 'mains';
+      this.essaySubject = this.scopedSubject;
+    });
     this.loadTests();
     this.setupSearchFilter();
   }
@@ -296,6 +321,15 @@ export class AdminLiveTestComponent implements OnInit, OnDestroy {
       .subscribe(() => this.loadTests());
   }
 
+  private matchesLiveTestSection(subject: string): boolean {
+    const value = (subject || '').trim().toLowerCase();
+    if (this.contentSection === 'essay') return value.includes('essay');
+    if (this.contentSection === 'pre') return value.includes('prelims');
+    if (this.contentSection === 'qualifying') return value.includes('compulsory');
+    if (this.contentSection === 'optional') return value.includes('optional');
+    return value.startsWith('gs paper');
+  }
+
   // ============================================
   // TEST CRUD OPERATIONS
   // ============================================
@@ -304,7 +338,8 @@ export class AdminLiveTestComponent implements OnInit, OnDestroy {
     
     const params: any = {
       search: this.searchControl.value || '',
-      status: this.selectedStatus || ''
+      status: this.selectedStatus || '',
+      section: this.essayMode ? 'essay' : this.mainsMode ? 'mains' : undefined
     };
 
     if (this.fromDate) {
@@ -317,7 +352,8 @@ export class AdminLiveTestComponent implements OnInit, OnDestroy {
     this.liveTestService.getAllLiveTests(params).subscribe({
       next: (response) => {
         if (response.success) {
-          this.tests.set(response.data);
+          const tests = response.data.filter(test => this.matchesLiveTestSection(test.subject));
+          this.tests.set(tests);
         }
         this.loading.set(false);
       },
@@ -403,7 +439,7 @@ export class AdminLiveTestComponent implements OnInit, OnDestroy {
       title: '',
       titleHi: '',
       type: 'Full-Length',
-      subject: 'GS Paper I',
+      subject: this.scopedSubject || (this.essayMode ? 'Essay Paper' : 'GS Paper I'),
       description: '',
       descriptionHi: '',
       questionPaperPDF: '',
@@ -477,6 +513,12 @@ export class AdminLiveTestComponent implements OnInit, OnDestroy {
       return;
     }
 
+    const subject = this.testForm.get('subject')?.value;
+    if ((this.mainsMode && subject === 'Essay Paper') || (this.essayMode && subject !== 'Essay Paper')) {
+      this.snackBar.open('Choose a subject that belongs to this live-test section.', 'Close', { duration: 3000 });
+      return;
+    }
+
     this.submitting.set(true);
     this.editingTest ? this.updateTest() : this.createTest();
   }
@@ -487,7 +529,7 @@ export class AdminLiveTestComponent implements OnInit, OnDestroy {
       title: formValue.title,
       titleHi: formValue.titleHi,
       type: formValue.type,
-      subject: formValue.subject,
+      subject: this.scopedSubject || formValue.subject,
       description: formValue.description,
       descriptionHi: formValue.descriptionHi,
       questionPaperPDF: formValue.questionPaperPDF,
@@ -526,7 +568,7 @@ export class AdminLiveTestComponent implements OnInit, OnDestroy {
       title: formValue.title,
       titleHi: formValue.titleHi,
       type: formValue.type,
-      subject: formValue.subject,
+      subject: this.scopedSubject || formValue.subject,
       description: formValue.description,
       descriptionHi: formValue.descriptionHi,
       questionPaperPDF: formValue.questionPaperPDF,

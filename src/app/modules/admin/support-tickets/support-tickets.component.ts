@@ -1,8 +1,9 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, OnDestroy, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
 import { ActivatedRoute } from '@angular/router';
+import { Subscription } from 'rxjs';
 import { environment } from '../../../../environment/environment';
 
 @Component({
@@ -20,6 +21,7 @@ import { environment } from '../../../../environment/environment';
       <div class="stat"><span class="stat-value">{{tickets.length}}</span><span class="stat-label">Total</span></div>
       <div class="stat"><span class="stat-value">{{countByStatus('open')}}</span><span class="stat-label">Open</span></div>
       <div class="stat"><span class="stat-value">{{countByStatus('in_progress')}}</span><span class="stat-label">In progress</span></div>
+      <div class="stat"><span class="stat-value">{{countByStatus('closed')}}</span><span class="stat-label">Closed</span></div>
     </div>
   </header>
 
@@ -30,6 +32,7 @@ import { environment } from '../../../../environment/environment';
       <button type="button" class="chip" [class.active]="status==='in_progress'" (click)="setStatusFilter('in_progress')">In progress</button>
       <button type="button" class="chip" [class.active]="status==='closed'" (click)="setStatusFilter('closed')">Closed</button>
     </div>
+    <button type="button" class="refresh-btn" (click)="refresh()">Refresh</button>
   </div>
 
   <p *ngIf="error" class="error-banner">{{error}}</p>
@@ -43,6 +46,8 @@ import { environment } from '../../../../environment/environment';
           <div class="ticket-info">
             <strong>{{ticket.subject}}</strong>
             <small>{{ticket.createdBy?.fullName || ticket.createdBy?.email}}</small>
+            <small *ngIf="ticket.createdBy?.email">{{ticket.createdBy.email}}</small>
+            <small *ngIf="ticket.createdBy?.phone">Contact No.: {{ticket.createdBy.phone}}</small>
           </div>
           <span class="status-badge" [ngClass]="statusClass(ticket.status)">{{statusLabel(ticket.status)}}</span>
         </li>
@@ -63,6 +68,12 @@ import { environment } from '../../../../environment/environment';
         </div>
       </div>
 
+      <div class="student-contact" *ngIf="selected.createdBy">
+        <div><span>Name</span><strong>{{selected.createdBy.fullName || 'Not provided'}}</strong></div>
+        <div><span>Email</span><strong>{{selected.createdBy.email || 'Not provided'}}</strong></div>
+        <div><span>Contact No.</span><strong>{{selected.createdBy.phone || 'Not provided'}}</strong></div>
+      </div>
+
       <div class="messages">
         <div class="message" *ngFor="let message of selected.messages" [class.admin]="message.role==='admin'">
           <div class="message-avatar">{{initials(message.role)}}</div>
@@ -72,6 +83,7 @@ import { environment } from '../../../../environment/environment';
             <div class="attachments" *ngIf="message.attachments?.length">
               <a *ngFor="let file of message.attachments" [href]="file.url" target="_blank" rel="noopener">📎 {{file.name}}</a>
             </div>
+            <small class="message-time" *ngIf="message.createdAt">{{message.createdAt | date:'dd/MM/yyyy hh:mma'}}</small>
           </div>
         </div>
       </div>
@@ -108,7 +120,7 @@ import { environment } from '../../../../environment/environment';
 </section>`,
   styles: [`
     :host{display:block;background:#f4f6f9;min-height:100vh;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif}
-    .wrap{max-width:1200px;margin:0 auto;padding:24px}
+    .wrap{width:100%;max-width:none;margin:0;padding:24px;box-sizing:border-box}
     .page-header{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;background:linear-gradient(135deg,#102a43,#1d5374);color:#fff;padding:28px 32px;border-radius:18px;box-shadow:0 8px 24px rgba(16,42,67,.18);flex-wrap:wrap}
     .eyebrow{letter-spacing:.14em;font-size:11px;font-weight:600;opacity:.75}
     .header-left h1{margin:8px 0 4px;font-size:26px}
@@ -117,11 +129,13 @@ import { environment } from '../../../../environment/environment';
     .stat{display:flex;flex-direction:column;align-items:center;background:rgba(255,255,255,.1);padding:10px 18px;border-radius:12px;min-width:76px}
     .stat-value{font-size:20px;font-weight:700}
     .stat-label{font-size:11px;opacity:.8;margin-top:2px}
-    .toolbar{margin:18px 0}
+    .toolbar{margin:18px 0;display:flex;justify-content:space-between;align-items:center;gap:12px}
     .filter-chips{display:flex;gap:8px;flex-wrap:wrap}
     .chip{border:1px solid #d6e0e8;background:#fff;color:#334155;padding:8px 16px;border-radius:999px;cursor:pointer;font-size:13px;font-weight:500;transition:all .15s ease}
     .chip:hover{border-color:#1d5374}
     .chip.active{background:#1d5374;border-color:#1d5374;color:#fff}
+    .refresh-btn{border:1px solid #d6e0e8;background:#fff;color:#334155;padding:8px 16px;border-radius:8px;cursor:pointer;font-size:13px;font-weight:500}
+    .refresh-btn:hover{border-color:#1d5374;color:#1d5374}
     .error-banner{background:#fde8e8;color:#be123c;padding:12px 16px;border-radius:10px;margin-bottom:12px;font-size:14px}
     .layout{display:grid;grid-template-columns:320px 1fr;gap:18px;align-items:start}
     .list-panel{background:#fff;border-radius:14px;box-shadow:0 2px 10px rgba(16,42,67,.06);overflow:hidden}
@@ -148,6 +162,10 @@ import { environment } from '../../../../environment/environment';
     .status-row button:hover{background:#dde5ec}
     .status-row button.active{background:#1d5374;color:#fff}
     .status-row button.close-btn.active{background:#be123c}
+    .student-contact{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;background:#f8fafc;border:1px solid #eef2f6;border-radius:10px;padding:12px 14px;margin:0 0 16px}
+    .student-contact div{display:flex;flex-direction:column;gap:4px;min-width:0}
+    .student-contact span{font-size:11px;color:#64748b;text-transform:uppercase;letter-spacing:.05em}
+    .student-contact strong{font-size:13px;color:#102a43;overflow-wrap:anywhere}
     .messages{flex:1;display:flex;flex-direction:column;gap:14px;overflow-y:auto;padding:4px 4px 12px;min-height:200px}
     .message{display:flex;gap:10px;max-width:85%}
     .message.admin{align-self:flex-end;flex-direction:row-reverse}
@@ -157,6 +175,7 @@ import { environment } from '../../../../environment/environment';
     .message.admin .message-bubble{background:#e8f6ee}
     .message-bubble b{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:#64748b}
     .message-bubble p{margin:4px 0 0;font-size:14px;color:#1e293b;white-space:pre-wrap}
+    .message-time{display:block;margin-top:8px;text-align:right;font-size:10px;color:#64748b;white-space:nowrap}
     .attachments{display:flex;flex-direction:column;gap:4px;margin-top:8px}
     .attachments a{font-size:12px;color:#1d5374;text-decoration:none}
     .attachments a:hover{text-decoration:underline}
@@ -184,19 +203,45 @@ import { environment } from '../../../../environment/environment';
     .confirm-btn{background:#be123c;color:#fff;border:0;border-radius:8px;padding:10px 18px;cursor:pointer;font-size:14px;font-weight:600}
     .confirm-btn:hover{background:#9f0f32}
     @media (max-width:860px){.layout{grid-template-columns:1fr}.header-stats{width:100%;justify-content:flex-start}}
+    @media (max-width:560px){.student-contact{grid-template-columns:1fr}}
   `]
 })
-export class SupportTicketsComponent implements OnInit {
+export class SupportTicketsComponent implements OnInit, OnDestroy {
   private http = inject(HttpClient);
   private route = inject(ActivatedRoute);
   tickets: any[] = []; selected: any = null; status = ''; error = ''; replyBody = ''; files: File[] = [];
   showCloseConfirm = false;
-  ngOnInit() { this.load(); }
+  private routeSubscription?: Subscription;
+  private refreshTimer?: ReturnType<typeof setInterval>;
+  ngOnInit() {
+    this.load();
+    this.routeSubscription = this.route.queryParamMap.subscribe(params => {
+      const id = params.get('id');
+      if (id) this.open(id);
+    });
+    this.refreshTimer = setInterval(() => this.refresh(), 15000);
+  }
+  ngOnDestroy() {
+    this.routeSubscription?.unsubscribe();
+    if (this.refreshTimer) clearInterval(this.refreshTimer);
+  }
+  refresh() {
+    this.load();
+    if (this.selected?._id) this.open(this.selected._id);
+  }
   load() {
     const params: any = {}; if (this.status) params.status = this.status;
-    this.http.get<any>(`${environment.apiUrl}/support-tickets`, { params }).subscribe({ next: r => this.tickets = r.data || [], error: e => this.error = e.error?.message || 'Unable to load tickets.' });
+    this.http.get<any>(`${environment.apiUrl}/support-tickets`, { params }).subscribe({
+      next: r => { this.tickets = r.data || []; this.error = ''; },
+      error: e => this.error = e.error?.message || 'Unable to load tickets.'
+    });
   }
-  open(id: string) { this.http.get<any>(`${environment.apiUrl}/support-tickets/${id}`).subscribe({ next: r => this.selected = r.data }); }
+  open(id: string) {
+    this.http.get<any>(`${environment.apiUrl}/support-tickets/${id}`).subscribe({
+      next: r => { this.selected = r.data; this.error = ''; },
+      error: e => this.error = e.error?.message || 'Unable to load ticket details.'
+    });
+  }
   onFiles(event: Event) { this.files = Array.from((event.target as HTMLInputElement).files || []); }
   reply(event: Event) {
     event.preventDefault();
@@ -210,7 +255,10 @@ export class SupportTicketsComponent implements OnInit {
   confirmClose() { this.showCloseConfirm = false; this.applyStatus('closed'); }
   cancelClose() { this.showCloseConfirm = false; }
   private applyStatus(status: string) {
-    this.http.patch<any>(`${environment.apiUrl}/support-tickets/${this.selected._id}/status`, { status }).subscribe({ next: r => { this.selected = r.data; this.load(); } });
+    this.http.patch<any>(`${environment.apiUrl}/support-tickets/${this.selected._id}/status`, { status }).subscribe({
+      next: r => { this.selected = r.data; this.refresh(); },
+      error: e => this.error = e.error?.message || 'Unable to update ticket status.'
+    });
   }
   setStatusFilter(status: string) { this.status = status; this.load(); }
   countByStatus(status: string) { return this.tickets.filter(t => t.status === status).length; }

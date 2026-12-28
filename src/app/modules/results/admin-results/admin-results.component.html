@@ -1,33 +1,71 @@
-<!-- admin-results.component.html - UPDATED WITH LANGUAGE SUPPORT -->
 <div class="admin-results-container">
-  <div class="header">
-    <h1>Test Results & Analytics</h1>
-    <p>View student rankings and test performance analytics</p>
+  <div class="header page-header">
+    <div class="header-icon"><mat-icon>insights</mat-icon></div>
+    <div class="header-copy">
+      <span class="eyebrow">PERFORMANCE REPORTS</span>
+      <h1>Test Results &amp; Analytics</h1>
+      <p>Track student performance, compare rankings, and export reports.</p>
+    </div>
+    <span class="report-status"><span></span>{{ selectedTestId() ? 'TEST REPORT' : 'ALL TESTS' }}</span>
   </div>
 
   <!-- Test Selection -->
   <mat-card class="test-selection-card">
     <mat-card-content>
+      <div class="filter-heading">
+        <span class="filter-icon"><mat-icon>tune</mat-icon></span>
+        <div>
+          <h2>Filter results</h2>
+          <p>Choose a test to view its complete rankings, or keep all tests selected for recent submissions.</p>
+        </div>
+      </div>
       <div class="selection-header">
         <mat-form-field appearance="outline" class="test-select">
-          <mat-label>Select Test</mat-label>
+          <mat-label>Filter by Test</mat-label>
           <mat-select [value]="selectedTestId()" (selectionChange)="onTestSelectionChange($event.value)">
+            <mat-option value="">All tests — recent results</mat-option>
             <mat-option *ngFor="let test of allTests()" [value]="test._id">
               {{ test.title }} - {{ test.startTime | date:'medium' }}
             </mat-option>
           </mat-select>
         </mat-form-field>
-        
-        <button *ngIf="selectedTestId() && rankings().length > 0" 
-                mat-raised-button 
-                color="primary" 
-                (click)="exportResults()">
-          <mat-icon>download</mat-icon>
-          Export Results
-        </button>
+
+        <div class="export-actions" *ngIf="rankings().length > 0">
+          <button mat-stroked-button color="primary" (click)="exportResults('excel')">
+            <mat-icon>table_view</mat-icon>
+            Download Excel
+          </button>
+          <button mat-raised-button color="primary" (click)="exportResults('pdf')">
+            <mat-icon>picture_as_pdf</mat-icon>
+            Download PDF
+          </button>
+        </div>
+      </div>
+      <div *ngIf="exportError()" class="results-error export-error" role="alert">
+        <mat-icon>error_outline</mat-icon>
+        <span>{{ exportError() }}</span>
       </div>
     </mat-card-content>
   </mat-card>
+
+  <section class="summary-grid" *ngIf="!loading() && !resultsError() && rankings().length > 0" aria-label="Results summary">
+    <article class="summary-card submissions-summary">
+      <span class="summary-icon"><mat-icon>groups</mat-icon></span>
+      <div><span class="summary-label">Submissions</span><strong>{{ resultSummary().total }}</strong><small>In the current view</small></div>
+    </article>
+    <article class="summary-card average-summary">
+      <span class="summary-icon"><mat-icon>monitoring</mat-icon></span>
+      <div><span class="summary-label">Average score</span><strong>{{ resultSummary().averagePercentage | number:'1.0-1' }}%</strong><small>Across all submissions</small></div>
+    </article>
+    <article class="summary-card highest-summary">
+      <span class="summary-icon"><mat-icon>emoji_events</mat-icon></span>
+      <div><span class="summary-label">Highest score</span><strong>{{ resultSummary().highestPercentage | number:'1.0-1' }}%</strong><small>Best result in this view</small></div>
+    </article>
+    <article class="summary-card time-summary">
+      <span class="summary-icon"><mat-icon>schedule</mat-icon></span>
+      <div><span class="summary-label">Average time</span><strong>{{ resultSummary().averageTime | number:'1.0-0' }}s</strong><small>Time taken per submission</small></div>
+    </article>
+  </section>
 
   <!-- Loading State -->
   <div *ngIf="loading()" class="loading">
@@ -35,15 +73,22 @@
     <p>Loading results...</p>
   </div>
 
+  <div *ngIf="!loading() && resultsError()" class="results-error" role="alert">
+    <mat-icon>error_outline</mat-icon>
+    <span>{{ resultsError() }}</span>
+  </div>
+
   <!-- Main Content -->
-  <div *ngIf="!loading() && selectedTestId()">
+  <div *ngIf="!loading() && !resultsError()">
     
     <!-- No Results Message -->
     <div *ngIf="rankings().length === 0" class="no-results">
       <mat-card>
-        <mat-card-content>
-          <p>No results available for this test yet.</p>
-          <p>Students need to submit their answers to see results.</p>
+        <mat-card-content class="empty-state-content">
+          <span class="empty-state-icon"><mat-icon>query_stats</mat-icon></span>
+          <span class="empty-state-label">Nothing to report yet</span>
+          <p>{{ selectedTestId() ? 'No results available for this test yet.' : 'No test results have been submitted yet.' }}</p>
+          <p *ngIf="selectedTestId()">Students need to submit their answers to see results.</p>
         </mat-card-content>
       </mat-card>
     </div>
@@ -52,29 +97,39 @@
     <div *ngIf="rankings().length > 0">
       <mat-tab-group>
         <!-- Rankings Tab -->
-        <mat-tab label="Student Rankings">
+        <mat-tab [label]="selectedTestId() ? 'Student Rankings' : 'Recent Results'">
           <div class="tab-content">
             <mat-card>
               <mat-card-header class="rankings-card-header">
                 <div class="rankings-heading">
                   <span class="section-icon ranking-icon"><mat-icon>leaderboard</mat-icon></span>
                   <div>
-                    <mat-card-title>Student Rankings</mat-card-title>
-                    <mat-card-subtitle>Compare performance and submission speed</mat-card-subtitle>
+                    <mat-card-title>{{ selectedTestId() ? 'Student Rankings' : 'Recent Test Results' }}</mat-card-title>
+                    <mat-card-subtitle>{{ selectedTestId() ? 'Compare performance and submission speed' : 'Latest submissions across all tests' }}</mat-card-subtitle>
                   </div>
                 </div>
-                <div class="student-count"><strong>{{ rankings().length }}</strong><span>Total Students</span></div>
+                <div class="student-count"><strong>{{ rankings().length }}</strong><span>{{ selectedTestId() ? 'Test Results' : 'Recent Results' }}</span></div>
               </mat-card-header>
               <mat-card-content>
+                <div class="table-scroll">
                 <table mat-table [dataSource]="rankings()" class="rankings-table">
                   
                   <!-- Rank Column -->
                   <ng-container matColumnDef="rank">
                     <th mat-header-cell *matHeaderCellDef>Rank</th>
                     <td mat-cell *matCellDef="let rank">
-                      <span class="rank-badge" [style.background]="getRankColor(rank.rank)">
+                      <span *ngIf="rank.rank; else noRank" class="rank-badge" [style.background]="getRankColor(rank.rank)">
                         {{ rank.rank }}
                       </span>
+                      <ng-template #noRank><span class="rank-muted">—</span></ng-template>
+                    </td>
+                  </ng-container>
+
+                  <!-- Test Column -->
+                  <ng-container matColumnDef="test">
+                    <th mat-header-cell *matHeaderCellDef>Test</th>
+                    <td mat-cell *matCellDef="let result">
+                      <strong>{{ getTestTitle(result) }}</strong>
                     </td>
                   </ng-container>
 
@@ -83,10 +138,10 @@
                     <th mat-header-cell *matHeaderCellDef>Student</th>
                     <td mat-cell *matCellDef="let rank">
                       <div class="student-info">
-                        <span class="student-avatar">{{ rank.student.fullName.charAt(0) }}</span>
+                        <span class="student-avatar">{{ getStudentInitial(rank) }}</span>
                         <div>
-                        <strong>{{ rank.student.fullName }}</strong>
-                        <small>{{ rank.student.email }}</small>
+                        <strong>{{ rank.student?.fullName || 'Unknown student' }}</strong>
+                        <small>{{ rank.student?.email || 'Email unavailable' }}</small>
                         </div>
                       </div>
                     </td>
@@ -104,11 +159,12 @@
                   <ng-container matColumnDef="percentage">
                     <th mat-header-cell *matHeaderCellDef>Percentage</th>
                     <td mat-cell *matCellDef="let rank">
-                      <span [class.high-score]="rank.percentage >= 80" 
-                            [class.medium-score]="rank.percentage >= 60 && rank.percentage < 80"
-                            [class.low-score]="rank.percentage < 60">
-                        <mat-icon>{{ rank.percentage >= 80 ? 'trending_up' : rank.percentage >= 60 ? 'trending_flat' : 'trending_down' }}</mat-icon>{{ rank.percentage }}%
-                      </span>
+                      <div class="percentage-result">
+                        <span [class]="getResultTone(rank.percentage)">
+                          {{ rank.percentage | number:'1.0-1' }}%
+                        </span>
+                        <div class="percentage-meter"><span [class]="getResultTone(rank.percentage)" [style.width.%]="rank.percentage"></span></div>
+                      </div>
                     </td>
                   </ng-container>
 
@@ -131,13 +187,14 @@
                   <tr mat-header-row *matHeaderRowDef="rankingColumns"></tr>
                   <tr mat-row *matRowDef="let row; columns: rankingColumns;"></tr>
                 </table>
+                </div>
               </mat-card-content>
             </mat-card>
           </div>
         </mat-tab>
 
         <!-- Analytics Tab -->
-        <mat-tab label="Test Analytics">
+        <mat-tab *ngIf="selectedTestId()" label="Test Analytics">
           <div class="tab-content">
             <div *ngIf="analyticsLoading()" class="loading">
               <mat-spinner></mat-spinner>
@@ -280,14 +337,5 @@
         </mat-tab>
       </mat-tab-group>
     </div>
-  </div>
-
-  <!-- No Test Selected -->
-  <div *ngIf="!loading() && !selectedTestId()" class="no-selection">
-    <mat-card>
-      <mat-card-content>
-        <p>Please select a test to view results and analytics.</p>
-      </mat-card-content>
-    </mat-card>
   </div>
 </div>
