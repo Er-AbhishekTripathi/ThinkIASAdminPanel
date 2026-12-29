@@ -1255,7 +1255,7 @@ td small {
   padding: 18px 22px;
   border: 1px solid #e3eaf1;
   border-radius: 17px;
-  margin-bottom: 20px;
+  margin-bottom: 10px;
   background: linear-gradient(110deg, #fff 0%, #fbfdff 74%, #f1f8fc 100%);
   box-shadow: 0 8px 26px rgb(22 53 83 / 5%);
 }
@@ -1460,12 +1460,6 @@ td small {
 .metric-card.reused strong { color: #7862ae; }
 .metric-card.tests { border-color: #dceaf3; background: linear-gradient(145deg, #f5faff, #eff6fb); }
 .metric-card.tests strong { color: #32779c; }
-
-.usage-note {
-  margin: -9px 2px 13px;
-  color: #8a97a8;
-  font-size: 9px;
-}
 
 .overview-table-section {
   min-width: 0;

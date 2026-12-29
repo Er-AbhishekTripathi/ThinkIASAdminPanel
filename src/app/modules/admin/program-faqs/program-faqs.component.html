@@ -1,11 +1,8 @@
 <main class="faq-page">
-  <header class="page-header">
-    <div class="title-block">
-      <div class="title-icon"><span>?</span></div>
-      <div>
-        <h1>{{ 'Program FAQs' | t }}</h1>
-        <p>Manage frequently asked questions for every program.</p>
-      </div>
+  <header class="admin-title-header">
+    <div class="admin-title-copy">
+      <h1>{{ 'Program FAQs' | t }}</h1>
+      <p>Manage frequently asked questions for every program.</p>
     </div>
     <button class="primary-btn" type="button" (click)="edit({programId:filter,order:0,isActive:true})">
       <span class="button-icon">+</span> Add FAQ

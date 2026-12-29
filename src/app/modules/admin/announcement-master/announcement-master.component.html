@@ -1,6 +1,11 @@
 <div class="container mt-4">
   <div class="header-section">
-    <h2>{{ currentLanguage === 'en' ? 'Announcement Management' : 'घोषणा प्रबंधन' }}</h2>
+    <div class="page-heading">
+      <h2>{{ currentLanguage === 'en' ? 'Announcement Management' : 'घोषणा प्रबंधन' }}</h2>
+      <p class="header-description">
+        {{ currentLanguage === 'en' ? 'Create and manage announcements for students.' : 'छात्रों के लिए घोषणाएं बनाएं और प्रबंधित करें।' }}
+      </p>
+    </div>
     
     <div class="header-actions">
       <!-- Language Toggle -->

@@ -4,9 +4,9 @@
 
 .essay-management-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
   gap: 12px;
-  margin: 16px 0;
+  margin: 10px 0;
 }
 
 .essay-management-card {

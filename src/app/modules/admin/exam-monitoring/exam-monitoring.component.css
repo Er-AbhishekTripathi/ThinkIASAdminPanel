@@ -3,3 +3,4 @@
 .watch{background:#c62828}
 .delete{background:#b71c1c!important;color:#fff!important;font-weight:700}
 .viewer-actions{display:flex;gap:8px;flex-wrap:wrap}.viewer-backdrop{position:fixed;inset:0;background:#000c;z-index:2000;display:grid;place-items:center;padding:20px}.viewer{width:min(1000px,96vw);background:#101317;color:#fff;border-radius:14px;padding:18px;box-shadow:0 20px 80px #000}.viewer header{gap:20px}.viewer h2{margin:0 0 5px}.viewer header span{color:#ffca28}.viewer header span.connected{color:#5cff79}.viewer video{display:block;width:100%;max-height:72vh;margin-top:16px;background:#000;border-radius:9px}.viewer p{color:#b9c2cf;margin-bottom:0}@media(max-width:600px){header{align-items:flex-start;gap:10px}.viewer header{flex-direction:column}.tabs{overflow:auto}}
+
