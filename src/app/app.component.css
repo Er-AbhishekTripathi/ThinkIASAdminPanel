@@ -220,7 +220,7 @@
 ============================ */
 .main-container {
   flex: 1;
-  height: calc(100vh - 64px);
+  min-height: 0;
   display: flex;
 }
 
@@ -434,20 +434,14 @@
    MAIN CONTENT AREA
 ============================ */
 .content-area {
-  flex: 1;
-  width: 100%;
+  flex: 1 1 0;
   min-width: 0;
-  padding: 1rem;
+  min-height: 0;
+  padding: 20px;
   background: var(--admin-canvas, #f4f7fb);
   overflow-y: auto;
   overflow-x: hidden;
-  scrollbar-width: none;
-  -ms-overflow-style: none;
   transition: all 0.3s ease;
-}
-
-.content-area::-webkit-scrollbar {
-  display: none;
 }
 
 .app-sidenav .submenu button.nav-parent.exam-section-parent,
@@ -490,15 +484,6 @@
   width: 100%;
   max-width: none;
   min-width: 0;
-}
-
-.question-bank-suite-layout .main-container {
-  height: calc(100vh - 64px);
-}
-
-.question-bank-suite-layout .content-area,
-.question-bank-suite-layout .content-wrapper.suite-content-wrapper {
-  width: 100%;
 }
 
 .content-wrapper.suite-content-wrapper {
@@ -590,7 +575,9 @@
     font-size: 1.1rem;
   }
 
-  .content-area { padding: 1rem; }
+  .content-area {
+    padding: 16px;
+  }
 }
 
 @media (max-width: 768px) {
@@ -604,7 +591,9 @@
     padding: 0.5rem;
   }
 
-  .content-area { padding: 0.75rem; }
+  .content-area {
+    padding: 12px;
+  }
 }
 
 /* ============================

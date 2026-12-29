@@ -1,12 +1,13 @@
 <!-- mains-test-series.component.html -->
 <div class="test-series-container">
   <!-- Header -->
-  <div class="header page-title">
-    <div>
-      <h2>{{ 'Mains Test Series' | t }}</h2>
+  <div class="header">
+    <div class="header-copy">
+      <span class="header-kicker">MAINS · TEST SERIES</span>
+      <h1>{{ 'Mains Test Series' | t }}</h1>
       <p>{{ 'Schedule and manage your Mains test series.' | t }}</p>
     </div>
-    <button type="button" class="button primary" (click)="showCreateForm()" *ngIf="!isFormVisible()">
+    <button mat-raised-button color="primary" (click)="showCreateForm()" *ngIf="!isFormVisible()">
       <mat-icon>add</mat-icon>{{ 'Create Test Series' | t }}</button>
     <button mat-stroked-button (click)="hideForm()" *ngIf="isFormVisible()">
       <mat-icon>close</mat-icon>

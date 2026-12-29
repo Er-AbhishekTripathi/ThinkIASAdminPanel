@@ -4,12 +4,15 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environment/environment';
 
+export type LiveTestSection = 'pre' | 'mains' | 'essay' | 'qualifying' | 'optional';
+
 export interface LiveTest {
   _id: string;
   title: string;
   titleHi?: string;
   type: 'Full-Length' | 'Sectional';
   subject: string;
+  section?: LiveTestSection;
   description?: string;
   descriptionHi?: string;
   questionPaperPDF?: string;
@@ -65,7 +68,7 @@ export class LiveTestService {
   getAllLiveTests(params?: {
     search?: string;
     status?: string;
-    section?: 'mains' | 'essay';
+    section?: LiveTestSection;
     fromDate?: string;
     toDate?: string;
     page?: number;

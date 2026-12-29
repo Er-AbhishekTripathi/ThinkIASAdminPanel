@@ -7,7 +7,7 @@
   <div class="meeting-header">
     <div class="header-content">
       <i class="fa header-icon" [ngClass]="audience === 'mains' ? 'fa-file-alt' : 'fa-clipboard-list'"></i>
-      <h2>{{ audience === 'essay' ? 'Essay Mentorship Sessions' : audience === 'mains' ? 'Mains Mentorship Planner' : 'Prelims Mentorship Planner' }}</h2>
+      <h2>{{ audience === 'essay' ? 'Essay Mentorship Sessions' : audience === 'optional' ? 'Optional Mentorship Sessions' : audience === 'qualifying' ? 'Qualifying Mentorship Sessions' : audience === 'mains' ? 'Mains Mentorship Planner' : 'Prelims Mentorship Planner' }}</h2>
     </div>
     <div class="header-actions">
       <button class="btn btn-primary" (click)="openCreateModal()">

@@ -86,7 +86,7 @@
       </mat-sidenav>
   
       <!-- Main Content -->
-      <mat-sidenav-content class="content-area">
+      <mat-sidenav-content class="content-area" #contentArea>
         <section class="admin-page-banner" *ngIf="showAdminPageBanner() && !isQuestionBankSuite()" aria-labelledby="admin-page-title">
           <div class="banner-content">
             <span class="banner-kicker">ThinkCivil IAS · Admin workspace</span>

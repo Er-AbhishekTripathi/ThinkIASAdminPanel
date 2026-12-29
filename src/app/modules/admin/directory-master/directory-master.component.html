@@ -4,14 +4,14 @@
     Back to Branch home page
   </button>
   <!-- Header -->
-  <div class="explorer-header">
-    
-    <div class="header-content">
-      <i class="fa fa-folder header-icon"></i>
-      <h2>{{ currentItem ? currentItem.name : 'Root' }}</h2>
-    </div>
-    <div class="header-content">
-      <h2>{{ section === 'essay' ? 'Essay Study Materials' : section === 'mains' ? 'Mains Document Directory' : 'Prelims Document Directory' }}</h2>
+  <header class="explorer-header">
+    <div class="explorer-title">
+      <i class="fa fa-folder header-icon" aria-hidden="true"></i>
+      <div class="explorer-title-copy">
+        <span class="explorer-eyebrow">STUDY MATERIALS</span>
+        <h1>{{ section === 'essay' ? 'Essay Study Materials' : section === 'optional' ? 'Optional Study Materials' : section === 'qualifying' ? 'Qualifying Study Materials' : section === 'mains' ? 'Mains Document Directory' : 'Prelims Document Directory' }}</h1>
+        <p class="explorer-subtitle">Organize folders and file links for this section.</p>
+      </div>
     </div>
     <div class="header-actions">
       <button class="action-btn primary" (click)="openCreateFolderModal()">
@@ -23,7 +23,7 @@
         <span>Add File Link</span>
       </button>
     </div>
-  </div>
+  </header>
   <app-feature-hub-tabs></app-feature-hub-tabs>
 
   <!-- Messages -->

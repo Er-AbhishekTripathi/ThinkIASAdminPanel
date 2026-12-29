@@ -32,7 +32,7 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { FeatureHubTabsComponent } from '../question-bank-suite/feature-hub-tabs.component';
 import { featureBranchHomePath } from '../question-bank-suite/feature-hub';
-import { LiveTestService } from '../../../shared/services/live-test.service';
+import { LiveTestService, type LiveTestSection } from '../../../shared/services/live-test.service';
 import { ConfirmDialogService } from '../../../shared/services/confirm-dialog.service';
 import { ReopenExamDialogComponent } from '../../tests/reopen-exam-dialog/reopen-exam-dialog.component';
 
@@ -46,6 +46,7 @@ interface LiveTest {
   titleHi?: string;
   type: 'Full-Length' | 'Sectional';
   subject: string;
+  section?: LiveTestSection;
   description?: string;
   descriptionHi?: string;
   startDateTime: Date | string;
@@ -73,6 +74,11 @@ interface FilterParams {
   status: string;
   fromDate?: string;
   toDate?: string;
+}
+
+function isLiveTestSection(section: unknown): section is LiveTestSection {
+  return section === 'pre' || section === 'mains' || section === 'essay'
+    || section === 'qualifying' || section === 'optional';
 }
 
 // ============================================
@@ -147,7 +153,7 @@ export class AdminLiveTestComponent implements OnInit, OnDestroy {
   essayMode = false;
   mainsMode = false;
   essaySubject = '';
-  contentSection = 'mains';
+  contentSection: LiveTestSection = 'mains';
   scopedSubject = '';
   readonly language = inject(LanguageService);
   openSubmissionFile(submissionId: string) { this.dialog.open(SubmissionPdfComponent, {data:{submissionId},width:'95vw',maxWidth:'1100px'}); }
@@ -238,13 +244,13 @@ export class AdminLiveTestComponent implements OnInit, OnDestroy {
   // ============================================
   ngOnInit() {
     this.route.data.subscribe(data => {
-      this.contentSection = typeof data['section'] === 'string' ? data['section'] : 'mains';
-      this.scopedSubject = typeof data['subject'] === 'string' ? data['subject'] : '';
+      this.contentSection = isLiveTestSection(data['section']) ? data['section'] : 'mains';
+      this.scopedSubject = typeof data['subject'] === 'string' ? data['subject'] : this.defaultSubjectForSection();
       this.essayMode = this.contentSection === 'essay';
       this.mainsMode = this.contentSection === 'mains';
       this.essaySubject = this.scopedSubject;
+      this.loadTests();
     });
-    this.loadTests();
     this.setupSearchFilter();
   }
 
@@ -321,6 +327,19 @@ export class AdminLiveTestComponent implements OnInit, OnDestroy {
       .subscribe(() => this.loadTests());
   }
 
+  private defaultSubjectForSection(): string {
+    if (this.contentSection === 'essay') return 'Essay Paper';
+    if (this.contentSection === 'pre') return 'Prelims GS';
+    if (this.contentSection === 'qualifying') return 'Compulsory Paper';
+    if (this.contentSection === 'optional') return 'Optional Paper';
+    return 'GS Paper I';
+  }
+
+  private matchesLiveTestRecord(test: { subject?: string; section?: string }): boolean {
+    if (test.section) return test.section === this.contentSection;
+    return this.matchesLiveTestSection(test.subject || '');
+  }
+
   private matchesLiveTestSection(subject: string): boolean {
     const value = (subject || '').trim().toLowerCase();
     if (this.contentSection === 'essay') return value.includes('essay');
@@ -339,7 +358,7 @@ export class AdminLiveTestComponent implements OnInit, OnDestroy {
     const params: any = {
       search: this.searchControl.value || '',
       status: this.selectedStatus || '',
-      section: this.essayMode ? 'essay' : this.mainsMode ? 'mains' : undefined
+      section: this.contentSection
     };
 
     if (this.fromDate) {
@@ -352,7 +371,7 @@ export class AdminLiveTestComponent implements OnInit, OnDestroy {
     this.liveTestService.getAllLiveTests(params).subscribe({
       next: (response) => {
         if (response.success) {
-          const tests = response.data.filter(test => this.matchesLiveTestSection(test.subject));
+          const tests = response.data.filter(test => this.matchesLiveTestRecord(test));
           this.tests.set(tests);
         }
         this.loading.set(false);
@@ -439,7 +458,7 @@ export class AdminLiveTestComponent implements OnInit, OnDestroy {
       title: '',
       titleHi: '',
       type: 'Full-Length',
-      subject: this.scopedSubject || (this.essayMode ? 'Essay Paper' : 'GS Paper I'),
+      subject: this.scopedSubject || this.defaultSubjectForSection(),
       description: '',
       descriptionHi: '',
       questionPaperPDF: '',
@@ -514,7 +533,7 @@ export class AdminLiveTestComponent implements OnInit, OnDestroy {
     }
 
     const subject = this.testForm.get('subject')?.value;
-    if ((this.mainsMode && subject === 'Essay Paper') || (this.essayMode && subject !== 'Essay Paper')) {
+    if (!this.matchesLiveTestSection(subject)) {
       this.snackBar.open('Choose a subject that belongs to this live-test section.', 'Close', { duration: 3000 });
       return;
     }
@@ -529,7 +548,8 @@ export class AdminLiveTestComponent implements OnInit, OnDestroy {
       title: formValue.title,
       titleHi: formValue.titleHi,
       type: formValue.type,
-      subject: this.scopedSubject || formValue.subject,
+      subject: this.scopedSubject || this.defaultSubjectForSection(),
+      section: this.contentSection,
       description: formValue.description,
       descriptionHi: formValue.descriptionHi,
       questionPaperPDF: formValue.questionPaperPDF,
@@ -568,7 +588,8 @@ export class AdminLiveTestComponent implements OnInit, OnDestroy {
       title: formValue.title,
       titleHi: formValue.titleHi,
       type: formValue.type,
-      subject: this.scopedSubject || formValue.subject,
+      subject: this.scopedSubject || this.defaultSubjectForSection(),
+      section: this.contentSection,
       description: formValue.description,
       descriptionHi: formValue.descriptionHi,
       questionPaperPDF: formValue.questionPaperPDF,

@@ -14,7 +14,6 @@ import { FeatureHubCard, featureFromUrl, featureHubCards, isFeatureCardActive } 
   template: `
     <section
       class="essay-management-grid"
-      [class.four-cards]="cards().length === 4"
       *ngIf="cards().length"
       aria-label="Feature management sections">
       <a
@@ -23,12 +22,11 @@ import { FeatureHubCard, featureFromUrl, featureHubCards, isFeatureCardActive } 
         [class.active]="isActive(card)"
         [routerLink]="card.link"
         (click)="openCard($event, card)">
-        <span class="essay-card-icon"><mat-icon>{{ card.icon }}</mat-icon></span>
+        <span class="essay-card-icon" aria-hidden="true"><mat-icon>{{ card.icon || 'dashboard' }}</mat-icon></span>
         <span class="essay-card-copy">
           <strong>{{ card.title }}</strong>
           <small>{{ card.hint }}</small>
         </span>
-        <mat-icon class="essay-card-arrow">arrow_forward</mat-icon>
       </a>
     </section>
   `,
@@ -55,7 +53,6 @@ export class FeatureHubTabsComponent {
   isActive(card: FeatureHubCard): boolean {
     return isFeatureCardActive(this.url() || '', card);
   }
-
 
   openCard(event: Event, card: FeatureHubCard): void {
     event.preventDefault();

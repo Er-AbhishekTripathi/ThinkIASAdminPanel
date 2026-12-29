@@ -4,8 +4,8 @@
   border-radius: 16px;
   box-shadow: 0 8px 40px rgba(0, 0, 0, 0.08);
   overflow: hidden;
-  max-width: none;
-  margin: 0;
+  max-width: 1400px;
+  margin: 20px auto;
   font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
   min-height: 80vh;
 }
@@ -14,7 +14,9 @@
 .explorer-header {
   background: linear-gradient(135deg, #6a11cb 0%, #2575fc 100%);
   color: white;
-  padding: 28px 22px;
+  gap: 24px;
+  padding: 24px clamp(18px, 3vw, 32px);
+  min-height: 132px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -61,35 +63,68 @@
   cursor: not-allowed;
 }
 
-.header-content {
+.explorer-title {
   display: flex;
   align-items: center;
-  gap: 18px;
+  gap: 16px;
+  flex: 1 1 auto;
+  min-width: 0;
   z-index: 1;
 }
 
+.explorer-title-copy {
+  min-width: 0;
+}
+
 .header-icon {
-  font-size: 2.2rem;
+  display: grid;
+  flex: 0 0 52px;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.16);
+  font-size: 1.8rem;
   opacity: 0.95;
   filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.2));
 }
 
-.explorer-header h2 {
+.explorer-eyebrow {
+  display: block;
+  margin-bottom: 6px;
+  color: rgba(255, 255, 255, 0.78);
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.explorer-header h1 {
   margin: 0;
-  font-weight: 600;
-  font-size: 1.8rem;
+  font-size: clamp(1.4rem, 2.4vw, 2rem);
+  font-weight: 700;
+  line-height: 1.15;
   text-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
-  letter-spacing: -0.3px;
+}
+
+.explorer-subtitle {
+  margin: 8px 0 0;
+  color: rgba(255, 255, 255, 0.82);
+  font-size: 0.9rem;
+  line-height: 1.4;
 }
 
 .header-actions {
   display: flex;
-  gap: 12px;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
   z-index: 1;
 }
 
 .action-btn {
-  padding: 14px 24px;
+  padding: 12px 16px;
   border: none;
   border-radius: 10px;
   cursor: pointer;
@@ -101,6 +136,7 @@
   font-size: 0.95rem;
   backdrop-filter: blur(12px);
   color: white;
+  white-space: nowrap;
 }
 
 .action-btn.primary {
@@ -127,7 +163,7 @@
 
 /* Messages */
 .messages-container {
-  padding: 0 22px;
+  padding: 0 40px;
   margin-top: 20px;
 }
 
@@ -183,7 +219,7 @@
 /* Breadcrumb Styles */
 .breadcrumb {
   background: linear-gradient(to right, #f8fafc, #f1f5f9);
-  padding: 20px 22px;
+  padding: 20px 40px;
   border-bottom: 1px solid #e2e8f0;
   display: flex;
   justify-content: space-between;
@@ -308,8 +344,7 @@
 }
 
 .content-pane {
-  padding: 0 22px;
-  margin-top: 20px;
+  padding: 0 40px;
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
   gap: 24px;
@@ -892,16 +927,24 @@
 
 @media (max-width: 992px) {
   .directory-container {
-    margin: 0;
+    margin: 10px;
   }
   
   .explorer-header {
-    padding: 24px;
+    padding: 22px;
     flex-direction: column;
     gap: 20px;
     text-align: center;
   }
   
+  .explorer-title {
+    justify-content: center;
+  }
+
+  .explorer-title-copy {
+    text-align: center;
+  }
+
   .header-actions {
     width: 100%;
     justify-content: center;
@@ -957,7 +1000,7 @@
     grid-template-columns: 1fr;
   }
   
-  .explorer-header h2 {
+  .explorer-header h1 {
     font-size: 1.4rem;
   }
   

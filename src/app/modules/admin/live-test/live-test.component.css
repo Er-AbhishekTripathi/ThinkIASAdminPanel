@@ -4,7 +4,7 @@
    ADMIN CONTAINER
 ============================================ */
 .admin-container {
-  padding: 0 0 24px;
+  padding: 24px;
   background: #f1f5f9;
   min-height: 100vh;
 }
@@ -98,7 +98,7 @@
 }
 
 .tab-content {
-  padding: 24px 0;
+  padding: 24px;
 }
 
 /* ============================================
@@ -112,7 +112,7 @@
 }
 
 .filters-card mat-card-content {
-  padding: 12px;
+  padding: 20px;
 }
 
 .filters-grid {
@@ -1083,7 +1083,7 @@
 
 @media (max-width: 768px) {
   .admin-container {
-    padding: 0 0 16px;
+    padding: 16px;
   }
   
   .admin-header {
@@ -1110,7 +1110,7 @@
   }
   
   .tab-content {
-    padding: 16px 0;
+    padding: 16px;
   }
   
   .filters-grid {
