@@ -393,20 +393,40 @@
   <!-- Test Series Grid -->
   <div class="test-series-grid" *ngIf="!loading() && !isFormVisible() && filteredTestSeries().length > 0">
     <mat-card *ngFor="let series of filteredTestSeries()" class="series-card">
-      <mat-card-header>
-        <mat-card-title>
-          {{ language.content(series.name, series.nameHi) }}
-        </mat-card-title>
-        <mat-card-subtitle>
-          <div class="status-badge" [class.active]="series.isActive" [class.inactive]="!series.isActive">
-            <mat-icon>{{ series.isActive ? 'toggle_on' : 'toggle_off' }}</mat-icon>
-            {{ (series.isActive ? 'Active' : 'Inactive') | t }}
+      <mat-card-header class="series-card-header">
+        <div class="series-card-header-content">
+          <div class="series-card-heading">
+            <h3 class="series-card-title">{{ language.content(series.name, series.nameHi) }}</h3>
+            <div class="series-header-actions">
+              <button type="button" mat-icon-button aria-label="View test series" matTooltip="View"
+                      (click)="viewTestSeries(series._id || '')">
+                <mat-icon>visibility</mat-icon>
+              </button>
+              <button type="button" mat-icon-button aria-label="Edit test series" matTooltip="Edit"
+                      (click)="showEditForm(series)">
+                <mat-icon>edit</mat-icon>
+              </button>
+            </div>
           </div>
-          <div class="test-count">
-            <mat-icon>quiz</mat-icon>
-            {{ series.totalTests || series.testDates?.length || 0 }} Tests
+          <div class="series-card-subtitle">
+            <div class="status-badge" [class.active]="series.isActive" [class.inactive]="!series.isActive">
+              <mat-icon>{{ series.isActive ? 'toggle_on' : 'toggle_off' }}</mat-icon>
+              {{ (series.isActive ? 'Active' : 'Inactive') | t }}
+            </div>
+            <div class="test-count">
+              <mat-icon>quiz</mat-icon>
+              {{ series.totalTests || series.testDates?.length || 0 }} Tests
+            </div>
+            <button type="button" mat-button class="series-status-toggle"
+                    [class.deactivate]="series.isActive"
+                    [class.activate]="!series.isActive"
+                    [color]="series.isActive ? 'warn' : 'accent'"
+                    (click)="toggleStatus(series)">
+              <mat-icon>{{ series.isActive ? 'toggle_off' : 'toggle_on' }}</mat-icon>
+              {{ series.isActive ? 'Deactivate' : 'Activate' }}
+            </button>
           </div>
-        </mat-card-subtitle>
+        </div>
       </mat-card-header>
       
       <mat-card-content>
@@ -416,10 +436,6 @@
           <div class="detail-item">
             <mat-icon>event</mat-icon>
             <span><strong>{{ 'Date Range:' | t }}</strong> {{ formatDateRange(series.startDate, series.endDate) }}</span>
-          </div>
-          <div class="detail-item">
-            <mat-icon>calendar_today</mat-icon>
-            <span><strong>{{ 'Total Tests:' | t }}</strong> {{ series.testDates?.length || 0 }}</span>
           </div>
           <div class="detail-item" *ngIf="series.optionalSubject">
             <mat-icon>menu_book</mat-icon>
@@ -440,7 +456,7 @@
           <div class="test-dates-chip-list">
             <mat-chip *ngFor="let testDate of series.testDates | slice:0:5">
               {{ formatDate(testDate.date) }}
-              <span class="chip-time" *ngIf="testDate.time">{{ testDate.time }}</span>
+              <span class="chip-time" *ngIf="testDate.time">{{ formatTestTime(testDate.time) }}</span>
             </mat-chip>
             <mat-chip *ngIf="series.testDates.length > 5" class="more-chip">
               +{{ series.testDates.length - 5 }} more
@@ -451,29 +467,13 @@
       
       <mat-card-actions align="end">
         <div class="series-actions">
-          <button mat-button class="reopen-button" *ngIf="hasReopenableExams(series)" (click)="openReopenSeries(series)">
-            <mat-icon>lock_open</mat-icon>{{ 'Reopen Test Series' | t }}
-          </button>
-
-          <button mat-button color="primary" (click)="viewTestSeries(series._id || '')">
-            <mat-icon>visibility</mat-icon>{{ 'View' | t }}</button>
-          
-          <button mat-button color="primary" (click)="openIntroductionEditor(series)">
+          <button type="button" mat-button class="intro-button" (click)="openIntroductionEditor(series)">
             <mat-icon>edit_note</mat-icon>{{ 'Add / Edit Intro' | t }}
           </button>
-          <button mat-button color="primary" (click)="showEditForm(series)">
-            <mat-icon>edit</mat-icon>
-            {{ 'Edit' | t }}
+          <button type="button" mat-button class="reopen-button" *ngIf="hasReopenableExams(series)" (click)="openReopenSeries(series)">
+            <mat-icon>lock_open</mat-icon>{{ 'Reopen Test Series' | t }}
           </button>
-          
-          <button mat-button 
-                  [color]="series.isActive ? 'warn' : 'accent'" 
-                  (click)="toggleStatus(series)">
-            <mat-icon>{{ series.isActive ? 'toggle_off' : 'toggle_on' }}</mat-icon>
-            {{ series.isActive ? 'Deactivate' : 'Activate' }}
-          </button>
-          
-          <button mat-button color="warn" *ngIf="!isSeriesCompleted(series)" (click)="deleteTestSeries(series._id || '')">
+          <button type="button" mat-button class="delete-series-button" *ngIf="!isSeriesCompleted(series)" (click)="deleteTestSeries(series._id || '')">
             <mat-icon>delete</mat-icon>
             {{ 'Delete' | t }}
           </button>

@@ -93,7 +93,7 @@ export class PrelimsTestSeriesComponent implements OnInit {
 
   // Search and filter
   searchTerm = '';
-  statusFilter = 'active';
+  statusFilter = 'all';
   examFilter = '';
   subjectFilter = '';
   optionalFilter = '';
@@ -275,7 +275,7 @@ export class PrelimsTestSeriesComponent implements OnInit {
 
   clearSeriesFilters(): void {
     this.searchTerm = '';
-    this.statusFilter = 'active';
+    this.statusFilter = 'all';
     this.examFilter = '';
     this.subjectFilter = '';
     this.optionalFilter = '';
@@ -820,6 +820,22 @@ export class PrelimsTestSeriesComponent implements OnInit {
     } catch {
       return '—';
     }
+  }
+
+  formatTestTime(time: string): string {
+    const match = /^(\d{1,2}):([0-5]\d)(?::[0-5]\d)?\s*(AM|PM)?$/i.exec(time.trim());
+    if (!match) return time;
+
+    const hour = Number(match[1]);
+    if (match[3]) {
+      if (hour < 1 || hour > 12) return time;
+      return `${String(hour).padStart(2, '0')}:${match[2]} ${match[3].toUpperCase()}`;
+    }
+    if (hour > 23) return time;
+
+    const period = hour >= 12 ? 'PM' : 'AM';
+    const twelveHour = hour % 12 || 12;
+    return `${String(twelveHour).padStart(2, '0')}:${match[2]} ${period}`;
   }
 
   formatDateRange(start: Date | string, end: Date | string): string {

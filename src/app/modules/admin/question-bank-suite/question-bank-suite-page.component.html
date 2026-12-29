@@ -34,7 +34,6 @@
           <article class="metric-card reused"><span>Reused 2+</span><strong>{{ questionUsageSummary('PRELIMS').reused }}</strong></article>
           <article class="metric-card tests"><span>Tests</span><strong>{{ countTests('PRELIMS') }}</strong></article>
         </div>
-        <p class="usage-note">Fresh and used counts are based on non-draft tests.</p>
         <section class="overview-table-section">
           <div class="overview-subheading"><h3>Exam-wise</h3><span>{{ questionExamSummary('PRELIMS').length }} {{ questionExamSummary('PRELIMS').length === 1 ? 'exam' : 'exams' }}</span></div>
           <div class="table-wrap">
@@ -66,7 +65,6 @@
           <article class="metric-card reused"><span>Reused 2+</span><strong>{{ questionUsageSummary('MAINS').reused }}</strong></article>
           <article class="metric-card tests"><span>Tests</span><strong>{{ countTests('MAINS') }}</strong></article>
         </div>
-        <p class="usage-note">Fresh and used counts are based on non-draft tests.</p>
         <div class="mains-summary-grid">
           <section class="overview-table-section">
             <div class="overview-subheading"><h3>Exam-wise</h3><span>{{ questionExamSummary('MAINS').length }} {{ questionExamSummary('MAINS').length === 1 ? 'exam' : 'exams' }}</span></div>
@@ -116,8 +114,6 @@
       <article class="metric-card reused"><span>Reused 2+</span><strong>{{ usage.reused }}</strong></article>
       <article class="metric-card tests"><span>Tests</span><strong>{{ countTests(kind()) }}</strong></article>
     </div>
-    <p class="usage-note question-page-usage-note">Fresh and used counts are based on non-draft tests.</p>
-
     <ng-template #questionEditorDialog>
       <form class="question-editor-form" (ngSubmit)="saveQuestion()">
         <h2 mat-dialog-title id="question-editor-title">{{ questionDraft.id ? 'Edit question' : 'New question' }}</h2>

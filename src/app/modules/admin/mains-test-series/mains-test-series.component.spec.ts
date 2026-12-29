@@ -23,6 +23,13 @@ describe('MainsTestSeriesComponent', () => {
     expect(component).toBeTruthy();
   });
 
+  it('formats test times with AM/PM', () => {
+    expect(component.formatTestTime('09:00')).toBe('09:00 AM');
+    expect(component.formatTestTime('13:15')).toBe('01:15 PM');
+    expect(component.formatTestTime('12:00')).toBe('12:00 PM');
+    expect(component.formatTestTime('00:30')).toBe('12:30 AM');
+  });
+
   it('tracks the shared Mains question selection for the series', () => {
     component.toggleSeriesQuestion('question-1', true);
     component.toggleSeriesQuestion('question-2', true);
