@@ -1,3 +1,6 @@
+import { CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
+import 'mathlive';
+import { MathfieldElement } from 'mathlive';
 import { CommonModule } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { Component, computed, effect, HostListener, inject, signal, TemplateRef, ViewChild } from '@angular/core';
@@ -27,6 +30,8 @@ import { FeatureKey, isEssayName, isQualifyingName, withoutEssayNames } from './
 import { featureFromUrl } from './feature-hub';
 import { FeatureHubTabsComponent } from './feature-hub-tabs.component';
 import { AuthService } from '../../../shared/services/auth.service';
+
+MathfieldElement.fontsDirectory = '/assets/mathlive/fonts';
 
 type MasterTab = 'exams' | 'subjects' | 'papers' | 'optionals' | 'directives';
 
@@ -67,10 +72,13 @@ function createQuestion(kind: QbankKind, masters: QbankMasters): QbankQuestion {
   return {
     id: '',
     kind,
+    contentType: 'text',
     en: '',
     hi: '',
+    formulaLatex: '',
     options: [],
     optionsHi: [],
+    optionFormulas: [],
     correct: '',
     exam: masters.exams[0] || '',
     subject: masters.subjects[0] || '',
@@ -88,6 +96,7 @@ function createQuestion(kind: QbankKind, masters: QbankMasters): QbankQuestion {
 @Component({
   selector: 'app-question-bank-suite-page',
   standalone: true,
+  schemas: [CUSTOM_ELEMENTS_SCHEMA],
   imports: [CommonModule, FormsModule, RouterLink, MatIconModule, MatDialogModule, MatSnackBarModule, CKEditorModule, FeatureHubTabsComponent],
   templateUrl: './question-bank-suite-page.component.html',
   styleUrl: './question-bank-suite-page.component.css'
@@ -159,6 +168,7 @@ export class QuestionBankSuitePageComponent {
   selectedQuestionIds = new Set<string>();
   optionsText = '';
   optionsHindiText = '';
+  optionFormulasText: string[] = [];
   tagsText = '';
   selectedQuestionTags: string[] = [];
   questionTagSearch = '';
@@ -457,11 +467,16 @@ export class QuestionBankSuitePageComponent {
           hi: this.toEditorHtml(question.hi || ''),
           options: [...(question.options || [])],
           optionsHi: [...(question.optionsHi || [])],
+          optionFormulas: [...(question.optionFormulas || [])],
           tags: [...(question.tags || [])]
         }
       : this.withScopedPaper(createQuestion(this.kind(), masters));
     this.optionsText = (this.questionDraft.options || []).join('\n');
     this.optionsHindiText = (this.questionDraft.optionsHi || []).join('\n');
+    this.optionFormulasText = Array.from(
+      { length: Math.max(4, this.questionDraft.options?.length || 0) },
+      (_, index) => this.questionDraft.optionFormulas?.[index] || ''
+    );
     this.selectedQuestionTags = [...(this.questionDraft.tags || [])];
     this.questionTagSearch = '';
     this.questionTagDropdownOpen = false;
@@ -489,22 +504,63 @@ export class QuestionBankSuitePageComponent {
     this.tagsText = '';
     this.optionsText = '';
     this.optionsHindiText = '';
+    this.optionFormulasText = [];
+  }
+
+  updateQuestionFormula(event: Event): void {
+    const target = event.target;
+    if (target instanceof MathfieldElement) {
+      this.questionDraft.formulaLatex = target.value;
+    }
+  }
+
+  updateOptionFormula(index: number, event: Event): void {
+    const target = event.target;
+    if (!(target instanceof MathfieldElement)) return;
+    const formulas = [...this.optionFormulasText];
+    formulas[index] = target.value;
+    this.optionFormulasText = formulas;
   }
 
   saveQuestion(): void {
     const englishHtml = this.questionDraft.en.trim();
     const english = this.plainQuestionText(englishHtml).trim();
     const hindiHtml = this.questionDraft.hi?.trim() || '';
-    const options = this.optionsText.split(/\r?\n/).map(option => option.trim()).filter(Boolean);
+    const optionLines = this.optionsText.split(/\r?\n/).map(option => option.trim());
     const optionsHi = this.optionsHindiText.split(/\r?\n/).map(option => option.trim());
+    const contentType = this.questionDraft.contentType === 'math' ? 'math' : 'text';
+    const optionFormulas = this.optionFormulasText.map(formula => formula.trim());
+    const mathOptionCount = Math.max(
+      optionLines.reduce((last, option, index) => option ? index + 1 : last, 0),
+      optionFormulas.reduce((last, formula, index) => formula ? index + 1 : last, 0)
+    );
+    const options = contentType === 'math'
+      ? optionLines.slice(0, mathOptionCount)
+      : optionLines.filter(Boolean);
+    const savedOptionFormulas = contentType === 'math'
+      ? options.map((_, index) => optionFormulas[index] || '')
+      : [];
+    const filledOptionCount = options.filter((option, index) => option || savedOptionFormulas[index]).length;
+    const correctIndex = 'ABCD'.indexOf(this.questionDraft.correct || '');
+    const correctOptionExists = correctIndex >= 0 &&
+      correctIndex < options.length &&
+      Boolean(options[correctIndex] || savedOptionFormulas[correctIndex]);
     while (optionsHi.length && !optionsHi[optionsHi.length - 1]) optionsHi.pop();
     this.questionError = '';
     if (!english) {
       this.questionError = 'Enter the English question text.';
       return;
     }
-    if (this.kind() === 'PRELIMS' && (options.length < 2 || !this.questionDraft.correct)) {
+    if (this.kind() === 'PRELIMS' && (
+      filledOptionCount < 2 ||
+      !correctOptionExists ||
+      (contentType === 'math' && options.some((option, index) => !option && !savedOptionFormulas[index]))
+    )) {
       this.questionError = 'Add at least two options and choose the correct option.';
+      return;
+    }
+    if (this.questionDraft.contentType === 'math' && !this.questionDraft.formulaLatex?.trim()) {
+      this.questionError = 'Enter the LaTeX formula for a mathematics question.';
       return;
     }
 
@@ -513,13 +569,16 @@ export class QuestionBankSuitePageComponent {
       ...this.questionDraft,
       id: existingId || this.newId(),
       kind: this.kind(),
+      contentType,
       paper: this.scopedPaper(this.questionDraft.paper),
       subject: this.scopedSubject(this.questionDraft.subject),
       feature: this.featureKey(),
       en: englishHtml,
       hi: this.plainQuestionText(hindiHtml).trim() ? hindiHtml : '',
+      formulaLatex: contentType === 'math' ? this.questionDraft.formulaLatex?.trim() || '' : '',
       options,
       optionsHi,
+      optionFormulas: savedOptionFormulas,
       tags: [...new Set([
         ...this.selectedQuestionTags,
         ...this.tagsText.split(',').map(tag => tag.trim()).filter(Boolean)
@@ -548,6 +607,7 @@ export class QuestionBankSuitePageComponent {
     this.tagsText = '';
     this.optionsText = '';
     this.optionsHindiText = '';
+    this.optionFormulasText = [];
   }
 
   deleteQuestion(question: QbankQuestion): void {

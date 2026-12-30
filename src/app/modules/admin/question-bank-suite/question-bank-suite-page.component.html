@@ -125,6 +125,14 @@
         </div>
         <div class="field wide"><span>Question (English) *</span><ckeditor name="questionEn" [editor]="Editor" [config]="editorConfig" [(ngModel)]="questionDraft.en"></ckeditor></div>
         <div class="field wide"><span>Question (Hindi)</span><ckeditor name="questionHi" [editor]="Editor" [config]="editorConfig" [(ngModel)]="questionDraft.hi"></ckeditor></div>
+        <label class="field"><span>Question type</span><select name="contentType" [(ngModel)]="questionDraft.contentType"><option value="text">Plain text</option><option value="math">Mathematics</option></select></label>
+        <div class="field wide" *ngIf="questionDraft.contentType === 'math'">
+          <span>Formula (LaTeX) *</span>
+          <math-field class="math-field-input" aria-label="Question formula in LaTeX"
+                      [value]="questionDraft.formulaLatex || ''"
+                      (input)="updateQuestionFormula($event)"></math-field>
+          <small>Use the MathLive keyboard to enter the formula.</small>
+        </div>
         <label class="field"><span>Exam</span><select name="exam" [(ngModel)]="questionDraft.exam"><option *ngFor="let exam of store.masters()?.exams || []" [value]="exam">{{ exam }}</option></select></label>
         <label class="field" *ngIf="!isEssaySection()"><span>Subject</span><select name="subject" [(ngModel)]="questionDraft.subject"><option *ngFor="let subject of gsSubjects()" [value]="subject">{{ subject }}</option></select></label>
         <label class="field"><span>Source</span><select name="source" [(ngModel)]="questionDraft.source"><option>Own</option><option>PYQ</option><option>Mock</option></select></label>
@@ -167,7 +175,18 @@
             <input name="tags" [(ngModel)]="tagsText" placeholder="e.g. polity, constitution">
           </label>
         </div>
-        <label class="field wide" *ngIf="kind() === 'PRELIMS'"><span>Options (English) * — one option per line</span><textarea rows="4" name="options" [(ngModel)]="optionsText" placeholder="Enter English options in A–D order"></textarea></label>
+        <label class="field wide" *ngIf="kind() === 'PRELIMS'"><span>Options (English) — one option per line</span><textarea rows="4" name="options" [(ngModel)]="optionsText" placeholder="Enter English options in A–D order; math questions can use the formula fields instead"></textarea></label>
+        <div class="field wide" *ngIf="kind() === 'PRELIMS' && questionDraft.contentType === 'math'">
+          <span>Option formulas (LaTeX) — optional</span>
+          <div class="math-option-fields">
+            <label class="math-option-field" *ngFor="let formula of optionFormulasText; let i = index">
+              <span>Option {{ 'ABCD'[i] }}</span>
+              <math-field class="math-field-input" [attr.aria-label]="'Option ' + 'ABCD'[i] + ' formula in LaTeX'"
+                          [value]="formula"
+                          (input)="updateOptionFormula(i, $event)"></math-field>
+            </label>
+          </div>
+        </div>
         <label class="field wide" *ngIf="kind() === 'PRELIMS'"><span>Options (Hindi) — one option per line</span><textarea rows="4" name="optionsHindi" [(ngModel)]="optionsHindiText" placeholder="हिंदी विकल्प इसी A–D क्रम में लिखें"></textarea></label>
         <label class="field" *ngIf="kind() === 'PRELIMS'"><span>Correct option *</span><select name="correct" [(ngModel)]="questionDraft.correct"><option value="">Select</option><option>A</option><option>B</option><option>C</option><option>D</option></select></label>
           </div>
@@ -245,9 +264,11 @@
             </div>
             <div class="question-uid-line"><span>UID</span><code>{{ question.id }}</code></div>
             <div class="question-line"><span class="question-serial">{{ i + 1 }}.</span><div class="question-en" [innerHTML]="question.en"></div></div>
+            <math-field class="math-formula-preview" *ngIf="question.contentType === 'math' && question.formulaLatex"
+                        read-only [value]="question.formulaLatex"></math-field>
             <div class="question-hi" *ngIf="question.hi" [innerHTML]="question.hi"></div>
             <div class="options" *ngIf="kind() === 'PRELIMS' && question.options?.length">
-              <span *ngFor="let option of question.options; let i = index" [class.correct]="question.correct === 'ABCD'[i]">{{ 'ABCD'[i] }}. {{ option }}<small *ngIf="question.optionsHi?.[i]">{{ question.optionsHi?.[i] }}</small></span>
+              <span *ngFor="let option of question.options; let i = index" [class.correct]="question.correct === 'ABCD'[i]">{{ 'ABCD'[i] }}. {{ option }}<math-field class="math-formula-preview" *ngIf="question.contentType === 'math' && question.optionFormulas?.[i]" read-only [value]="question.optionFormulas?.[i]"></math-field><small *ngIf="question.optionsHi?.[i]">{{ question.optionsHi?.[i] }}</small></span>
             </div>
           </div>
           <div class="row-actions">
@@ -476,10 +497,13 @@
               <input type="checkbox" [checked]="testDraft.questionIds.includes(question.id)" (change)="toggleQuestionForTest(question.id, $any($event.target).checked)">
               <div class="picker-question-content">
                 <div class="picker-question-text" [innerHTML]="question.en"></div>
+                <math-field class="math-formula-preview" *ngIf="question.contentType === 'math' && question.formulaLatex"
+                            read-only [value]="question.formulaLatex"></math-field>
                 <div class="question-hi" *ngIf="question.hi" [innerHTML]="question.hi"></div>
                 <div class="options" *ngIf="kind() === 'PRELIMS' && question.options?.length">
                   <span *ngFor="let option of question.options; let i = index" [class.correct]="question.correct === 'ABCD'[i]">
                     {{ 'ABCD'[i] }}. <span [innerHTML]="option"></span>
+                    <math-field class="math-formula-preview" *ngIf="question.contentType === 'math' && question.optionFormulas?.[i]" read-only [value]="question.optionFormulas?.[i]"></math-field>
                     <small *ngIf="question.optionsHi?.[i]" [innerHTML]="question.optionsHi?.[i] || ''"></small>
                   </span>
                 </div>
@@ -533,7 +557,7 @@
       <p class="notice error" role="alert" *ngIf="importError">{{ importError }}</p>
       <div class="question-list import-preview" *ngIf="importPreview.length">
         <article class="question-row" *ngFor="let question of importPreview; let i = index">
-          <div class="question-content"><span class="badge">Question {{ i + 1 }}</span><div class="question-en" [innerHTML]="question.en"></div><div class="question-hi" *ngIf="question.hi" [innerHTML]="question.hi"></div><small>{{ question.exam }} · {{ question.subject }}</small></div>
+          <div class="question-content"><span class="badge">Question {{ i + 1 }}</span><div class="question-en" [innerHTML]="question.en"></div><math-field class="math-formula-preview" *ngIf="question.contentType === 'math' && question.formulaLatex" read-only [value]="question.formulaLatex"></math-field><div class="question-hi" *ngIf="question.hi" [innerHTML]="question.hi"></div><small>{{ question.exam }} · {{ question.subject }}</small></div>
         </article>
       </div>
       <div class="action-row">
