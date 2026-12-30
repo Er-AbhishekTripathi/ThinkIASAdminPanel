@@ -17,10 +17,13 @@ export interface QbankTag {
 export interface QbankQuestion {
   id: string;
   kind: QbankKind;
+  contentType?: 'text' | 'math';
   en: string;
   hi?: string;
+  formulaLatex?: string;
   options?: string[];
   optionsHi?: string[];
+  optionFormulas?: string[];
   correct?: string;
   exam?: string;
   subject?: string;
@@ -270,9 +273,14 @@ export class QuestionBankSuiteStateService {
         ...item,
         id: item['id'],
         kind: item['kind'] === 'MAINS' ? 'MAINS' : 'PRELIMS',
+        contentType: item['contentType'] === 'math' ? 'math' : 'text',
         en: typeof item['en'] === 'string' ? item['en'] : '',
+        formulaLatex: typeof item['formulaLatex'] === 'string' ? item['formulaLatex'] : '',
         options: Array.isArray(item['options'])
           ? item['options'].filter((option): option is string => typeof option === 'string')
+          : [],
+        optionFormulas: Array.isArray(item['optionFormulas'])
+          ? item['optionFormulas'].filter((formula): formula is string => typeof formula === 'string')
           : []
       } as QbankQuestion;
     });
