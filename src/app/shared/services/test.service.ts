@@ -22,6 +22,7 @@ export interface ChatMessage {
 export interface Test {
   _id: string;
   title: string;
+  titleHi?: string;
   description: string;
   subject?: string;
   optionalSubject?: string;
@@ -217,6 +218,7 @@ export interface TestRanking {
   test?: {
     _id: string;
     title: string;
+    titleHi?: string;
     startTime?: string;
   } | null;
   student: {

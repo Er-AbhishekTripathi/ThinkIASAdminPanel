@@ -272,7 +272,7 @@
       <div class="results-grid">
         <mat-card *ngFor="let result of recentResults()" class="result-card">
           <mat-card-header>
-            <mat-card-title>{{ result.test.title }}</mat-card-title>
+            <mat-card-title>{{ language.content(result.test.title, result.test.titleHi) }}</mat-card-title>
             <mat-card-subtitle>
               Score: {{ result.score }}/{{ result.totalMarks }} ({{ result.percentage }}%)
             </mat-card-subtitle>
@@ -296,7 +296,7 @@
       <div class="tests-grid">
         <mat-card *ngFor="let test of upcomingTests()" class="test-card">
           <mat-card-header>
-            <mat-card-title>{{ test.title }}</mat-card-title>
+            <mat-card-title>{{ language.content(test.title, test.titleHi) }}</mat-card-title>
             <mat-card-subtitle>
               Starts: {{ test.startTime | date:'medium' }}
             </mat-card-subtitle>
@@ -432,7 +432,7 @@
       <div class="tests-grid">
         <mat-card *ngFor="let test of upcomingTests()" class="test-card">
           <mat-card-header>
-            <mat-card-title>{{ test.title }}</mat-card-title>
+            <mat-card-title>{{ language.content(test.title, test.titleHi) }}</mat-card-title>
             <mat-card-subtitle>
               Starts: {{ test.startTime | date:'medium' }}
             </mat-card-subtitle>

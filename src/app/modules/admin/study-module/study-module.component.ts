@@ -9,6 +9,7 @@ import { Router, RouterModule } from '@angular/router';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { ModuleTestDialogComponent } from './module-test-dialog/module-test-dialog.component';
+import { LanguageService } from '../../../shared/i18n/language.service';
 
 interface BreadcrumbItem {
   name: string;
@@ -43,6 +44,7 @@ export class StudyModuleComponent implements OnInit {
   private fb = inject(FormBuilder);
   private snackBar = inject(MatSnackBar);
   private dialog = inject(MatDialog);
+  readonly language = inject(LanguageService);
 
   // Data
   modules: Module[] = [];
@@ -396,7 +398,10 @@ viewTestLeaderboardForModule(test: ModuleTest) {
     const url = window.URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `test-submissions-${this.currentTest?.title || 'export'}.csv`;
+    const testTitle = this.currentTest
+      ? this.language.content(this.currentTest.title, this.currentTest.titleHi)
+      : 'export';
+    link.download = `test-submissions-${testTitle}.csv`;
     link.click();
     window.URL.revokeObjectURL(url);
   }

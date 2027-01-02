@@ -234,21 +234,9 @@
   font-weight: 650;
 }
 
-.rich-text-editor {
+.rich-text-field app-rich-editor {
   display: block;
   width: 100%;
-}
-
-.rich-text-editor ::ng-deep .ck-editor {
-  width: 100%;
-}
-
-.rich-text-editor ::ng-deep .ck-editor__editable {
-  min-height: 150px;
-  max-height: 320px;
-  overflow-y: auto;
-  font-size: 14px;
-  line-height: 1.55;
 }
 
 .rich-text-error {
@@ -1021,18 +1009,23 @@ mat-card-title {
   box-sizing: border-box;
   width: 100%;
   min-width: 0;
-  font-size: 0.8rem;
-  padding: 4px 12px;
+  font-size: 0.75rem;
+  padding: 4px 14px;
   min-height: 28px;
   background: white;
   border: 1px solid #e0e0e0;
   justify-content: center;
 }
 
+:host ::ng-deep .test-dates-chip-list .mdc-evolution-chip__text-label {
+  font-size: 0.75rem;
+  line-height: 1.25;
+}
+
 .chip-time {
-  font-size: 0.7rem;
+  font-size: 0.65rem;
   color: #888;
-  margin-left: 4px;
+  margin-left: 6px;
 }
 
 .more-chip {

@@ -2,7 +2,7 @@
   <header class="dialog-header">
     <span class="header-icon"><mat-icon>translate</mat-icon></span>
     <div class="header-copy">
-      <span class="eyebrow">TEST SERIES</span>
+      <span class="eyebrow">{{ (data.contextLabel || 'TEST SERIES') | t }}</span>
       <h2 mat-dialog-title id="test-series-introduction-title">{{ 'Add / Edit Introduction' | t }}</h2>
     </div>
     <button mat-icon-button type="button" mat-dialog-close [attr.aria-label]="'Close' | t">
@@ -11,24 +11,28 @@
   </header>
 
   <mat-dialog-content class="dialog-content">
-    <p class="dialog-hint">{{ 'Add an introduction in English and Hindi for this test series.' | t }}</p>
-    <div class="editor-grid">
+    <p class="dialog-hint" *ngIf="loadingSharedInstructions" role="status">Loading shared instructions…</p>
+    <p class="notice error" *ngIf="sharedInstructionsError" role="alert">{{ sharedInstructionsError }}</p>
+    <p class="notice error" *ngIf="validationError" role="alert">{{ validationError }}</p>
+    <div class="editor-grid" *ngIf="!loadingSharedInstructions">
       <div class="rich-text-field">
-        <label class="rich-text-label">{{ 'Introduction (English)' | t }}</label>
-        <ckeditor [editor]="Editor" [config]="editorConfig" [(ngModel)]="intro"
-                  name="seriesIntroductionEnglish" [ngModelOptions]="{standalone: true}"></ckeditor>
+        <span class="rich-text-label">{{ 'Introduction (English)' | t }}</span>
+        <app-rich-editor name="seriesIntroductionEnglish" label="Introduction (English)" height="100%"
+                         [uploadImage]="uploadEditorImage" [(ngModel)]="intro"
+                         [ngModelOptions]="{standalone: true}"></app-rich-editor>
       </div>
       <div class="rich-text-field">
-        <label class="rich-text-label">{{ 'Introduction (Hindi)' | t }}</label>
-        <ckeditor [editor]="Editor" [config]="editorConfig" [(ngModel)]="introHi"
-                  name="seriesIntroductionHindi" [ngModelOptions]="{standalone: true}"></ckeditor>
+        <span class="rich-text-label">{{ 'Introduction (Hindi)' | t }}</span>
+        <app-rich-editor name="seriesIntroductionHindi" label="Introduction (Hindi)" height="100%"
+                         [uploadImage]="uploadEditorImage" [(ngModel)]="introHi"
+                         [ngModelOptions]="{standalone: true}"></app-rich-editor>
       </div>
     </div>
   </mat-dialog-content>
 
   <mat-dialog-actions align="end" class="dialog-actions">
     <button mat-stroked-button type="button" mat-dialog-close>{{ 'Cancel' | t }}</button>
-    <button mat-flat-button color="primary" type="button" (click)="save()">
+    <button mat-flat-button color="primary" type="button" (click)="save()" [disabled]="loadingSharedInstructions">
       <mat-icon>save</mat-icon>{{ 'Save Introduction' | t }}
     </button>
   </mat-dialog-actions>

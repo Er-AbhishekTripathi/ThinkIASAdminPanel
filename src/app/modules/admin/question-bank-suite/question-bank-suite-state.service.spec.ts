@@ -27,13 +27,14 @@ describe('QuestionBankSuiteStateService', () => {
     request.flush({
       version: 1,
       questions: [{ id: 'q-1', kind: 'PRELIMS', en: 'Question', tags: ['polity'] }],
-      tests: [{ id: 't-1', kind: 'PRELIMS', title: 'Test', questionIds: ['q-1'] }],
+      tests: [{ id: 't-1', kind: 'PRELIMS', title: 'Test', titleHi: 'परीक्षा', questionIds: ['q-1'] }],
       masters: { exams: ['UPSC CSE'], subjects: ['Polity'], papers: [], optionals: [], directives: [] },
       imports: []
     });
 
     expect(service.questions().map(question => question.id)).toEqual(['q-1']);
     expect(service.tests().map(test => test.id)).toEqual(['t-1']);
+    expect(service.tests()[0].titleHi).toBe('परीक्षा');
     expect(service.questions()[0].tags).toEqual(['polity']);
   });
 

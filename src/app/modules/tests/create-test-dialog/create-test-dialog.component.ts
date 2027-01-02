@@ -23,6 +23,7 @@ import { TagService } from '../../../shared/services/tag.service';
 import { FormsModule } from '@angular/forms';
 import { environment } from '../../../../environment/environment';
 import { QuestionBankSuiteStateService } from '../../admin/question-bank-suite/question-bank-suite-state.service';
+import { LanguageService } from '../../../shared/i18n/language.service';
 
 interface Question {
   _id: string;
@@ -83,6 +84,7 @@ interface Tag {
   styleUrl: './create-test-dialog.component.css'
 })
 export class CreateTestDialogComponent implements OnInit {
+  readonly language = inject(LanguageService);
   private fb = inject(FormBuilder);
   private testService = inject(TestService);
   private questionService = inject(QuestionService);
@@ -255,6 +257,7 @@ export class CreateTestDialogComponent implements OnInit {
   createTestForm(): FormGroup {
   return this.fb.group({
     title: ['', Validators.required],
+    titleHi: [''],
     description: [''],
     startTime: ['', [Validators.required, this.futureDateValidator.bind(this)]],
     endTime: ['', [Validators.required, this.endTimeValidator.bind(this)]], // Add this
@@ -302,7 +305,11 @@ endTimeValidator(control: FormControl): { [key: string]: any } | null {
           const start = new Date(this.data.startTime);
           const end = new Date(this.data.endTime || start.getTime() + (this.data.duration || 60) * 60000);
           this.setScheduleValues(start, end);
-          this.testForm.patchValue({ duration: this.data.duration || 60, title: this.data.title || '' });
+          this.testForm.patchValue({
+            duration: this.data.duration || 60,
+            title: this.data.title || '',
+            titleHi: this.data.titleHi || ''
+          });
         } else {
           this.setDefaultDateTime();
         }
@@ -327,7 +334,7 @@ endTimeValidator(control: FormControl): { [key: string]: any } | null {
 
     this.testService.getAllTests(kind).subscribe({
       next: (tests: any[]) => tests.forEach(test =>
-        this.mergeUsage(test.questionUids, `Test: ${test.title || test._id}`))
+        this.mergeUsage(test.questionUids, `Test: ${this.language.content(test.title, test.titleHi) || test._id}`))
     });
 
     const seriesEndpoint = kind === 'mains' ? '/mains-ts' : '/prelims-ts';
@@ -340,7 +347,7 @@ endTimeValidator(control: FormControl): { [key: string]: any } | null {
           const exam = testDate.exam;
           this.mergeUsage(
             exam?.questionUids,
-            `Test Series: ${series.name || 'Test Series'}`
+            `Test Series: ${this.language.content(series.name, series.nameHi) || 'Test Series'}`
           );
         }
       }),
@@ -434,6 +441,7 @@ endTimeValidator(control: FormControl): { [key: string]: any } | null {
 
     this.testForm.patchValue({
       title: test.title,
+      titleHi: test.titleHi || '',
       description: test.description,
       duration: test.duration,
     marksPerQuestion: test.marksPerQuestion || 1,
@@ -810,6 +818,7 @@ endTimeValidator(control: FormControl): { [key: string]: any } | null {
       const seriesKind = this.data.seriesKind === 'mains' ? 'mains' : 'pre';
       const testData: any = {
         title: formValue.title,
+        titleHi: formValue.titleHi || '',
         description: formValue.description,
         startTime: new Date(formValue.startTime).toISOString(),
         endTime: new Date(formValue.endTime).toISOString(),

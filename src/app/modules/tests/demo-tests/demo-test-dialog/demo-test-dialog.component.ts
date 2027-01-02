@@ -19,6 +19,7 @@ import { QuizService } from '../../../../shared/services/quiz.service';
 import { PrelimsTSService } from '../../../../shared/services/prelims-ts.service';
 import { QbankQuestion, QuestionBankSuiteStateService } from '../../../admin/question-bank-suite/question-bank-suite-state.service';
 import { FormsModule } from '@angular/forms';
+import { LanguageService } from '../../../../shared/i18n/language.service';
 
 interface Question {
   _id: string;
@@ -76,6 +77,7 @@ interface Tag {
   styleUrl: './demo-test-dialog.component.css'
 })
 export class DemoTestDialogComponent implements OnInit {
+  readonly language = inject(LanguageService);
   private fb = inject(FormBuilder);
   private demoTestService = inject(DemoTestService);
   private questionService = inject(QuestionService);
@@ -159,6 +161,7 @@ export class DemoTestDialogComponent implements OnInit {
   createTestForm(): FormGroup {
     return this.fb.group({
       title: ['', Validators.required],
+      titleHi: [''],
       description: [''],
       duration: ['', [Validators.required, Validators.min(1)]],
       marksPerQuestion: [1, [Validators.required, Validators.min(1)]],
@@ -189,7 +192,7 @@ export class DemoTestDialogComponent implements OnInit {
   private mergeQbankTestUsage(): void {
     for (const test of this.questionBank.tests()) {
       if (test.status === 'draft') continue;
-      this.mergeUsage(test.questionIds, `Prelims Test: ${test.title || test.exam || test.id}`);
+      this.mergeUsage(test.questionIds, `Prelims Test: ${this.language.content(test.title, test.titleHi) || test.exam || test.id}`);
     }
   }
 
@@ -200,13 +203,16 @@ export class DemoTestDialogComponent implements OnInit {
     });
     this.demoTestService.getDemoTests().subscribe({
       next: (tests: any[]) => tests.forEach(test =>
-        this.mergeUsage(test.questionUids, `Demo Test: ${test.title || test._id}`))
+        this.mergeUsage(test.questionUids, `Demo Test: ${this.language.content(test.title, test.titleHi) || test._id}`))
     });
     this.prelimsTestService.getAllTestSeries({ page: 1, limit: 500 }).subscribe({
       next: (response) => response.data.forEach(series => {
         for (const testDate of series.testDates || []) {
           const exam = testDate.exam as any;
-          this.mergeUsage(exam?.questionUids, `Prelims: ${exam?.title || exam?.name || series.name}`);
+          this.mergeUsage(
+            exam?.questionUids,
+            `Prelims: ${this.language.content(exam?.title || exam?.name || series.name, exam?.titleHi || series.nameHi)}`
+          );
         }
       })
     });
@@ -310,6 +316,7 @@ export class DemoTestDialogComponent implements OnInit {
   populateForm(test: any) {
     this.testForm.patchValue({
       title: test.title,
+      titleHi: test.titleHi || '',
       description: test.description,
       duration: test.duration,
       marksPerQuestion: test.marksPerQuestion || 1,
@@ -617,6 +624,7 @@ export class DemoTestDialogComponent implements OnInit {
       const formValue = this.testForm.value;
       const testData = {
         title: formValue.title,
+        titleHi: formValue.titleHi || '',
         description: formValue.description,
         duration: formValue.duration,
         marksPerQuestion: formValue.marksPerQuestion,

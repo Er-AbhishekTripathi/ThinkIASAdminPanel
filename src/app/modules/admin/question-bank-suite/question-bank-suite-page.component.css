@@ -617,6 +617,21 @@ td select {
   margin: 9px 0 3px;
 }
 
+.question-line.math-question-line {
+  align-items: baseline;
+}
+
+.question-line .math-formula-preview {
+  display: inline-block;
+  width: auto;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  margin: 0;
+  box-shadow: none;
+  vertical-align: baseline;
+}
+
 .question-serial {
   color: #243b58;
   font-size: 14px;
@@ -1233,6 +1248,10 @@ td small {
 
   .field.wide {
     grid-column: auto;
+  }
+
+  .description-editor-grid {
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .page-title {
@@ -2266,6 +2285,105 @@ td select {
   overflow-wrap: anywhere;
 }
 
+.test-description app-rich-view {
+  display: block;
+  width: 100%;
+  margin-top: 4px;
+  color: #485e75;
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.description-editor-section {
+  display: grid;
+  gap: 14px;
+  margin-bottom: 18px;
+  padding: 18px;
+  border: 1px solid #e1eaf2;
+  border-radius: 12px;
+  background: #f8fafc;
+}
+
+.description-editor-heading h3 {
+  margin: 0;
+  color: #34465c;
+  font-size: 15px;
+}
+
+.description-editor-heading p {
+  margin: 4px 0 0;
+  color: #748096;
+  font-size: 12px;
+}
+
+.description-editor-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.description-editor-grid .field {
+  margin: 0;
+}
+
+.intro-editor-launch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 18px;
+  padding: 14px 16px;
+  border: 1px solid #dfe9ef;
+  border-radius: 12px;
+  background: #f7fafc;
+}
+
+.intro-editor-copy {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 11px;
+}
+
+.intro-editor-copy > mat-icon {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  flex: 0 0 36px;
+  place-items: center;
+  border-radius: 10px;
+  background: #e6f0f7;
+  color: #2d6d9e;
+}
+
+.intro-editor-copy > div {
+  display: grid;
+  gap: 3px;
+}
+
+.intro-editor-copy strong {
+  color: #263d52;
+  font-size: 13px;
+}
+
+.intro-editor-copy span {
+  color: #6b7a90;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.intro-editor-launch button {
+  flex: 0 0 auto;
+  border-radius: 8px;
+}
+
+.intro-editor-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
 .test-metrics {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -2344,6 +2462,19 @@ td select {
 }
 
 @media (max-width: 480px) {
+  .intro-editor-launch {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .intro-editor-launch button {
+    align-self: flex-start;
+  }
+
+  .intro-editor-actions {
+    flex-wrap: wrap;
+  }
+
   .test-card-header {
     padding: 16px 14px 13px;
   }

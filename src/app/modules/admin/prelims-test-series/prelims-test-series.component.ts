@@ -17,14 +17,15 @@ import { MatNativeDateModule } from '@angular/material/core';
 import { FormsModule, ReactiveFormsModule, FormBuilder, FormGroup, FormArray, Validators, AbstractControl, ValidationErrors } from '@angular/forms';
 import { MatChipsModule } from '@angular/material/chips';
 import { MatTooltipModule } from '@angular/material/tooltip';
-import { CKEditorModule } from '@ckeditor/ckeditor5-angular';
-import ClassicEditor from '@ckeditor/ckeditor5-build-classic';
 import { richTextMinLength, richTextRequired } from '../../../shared/forms/rich-text-validators';
+import { RichEditorComponent } from '../../../rich-editor/rich-editor.component';
+import { RichEditorUploadService } from '../../../rich-editor/rich-editor-upload.service';
 import { PrelimsTSService, PrelimsTestSeries, TestDate } from '../../../shared/services/prelims-ts.service';
 import { QbankQuestion, QuestionBankSuiteStateService } from '../question-bank-suite/question-bank-suite-state.service';
 import { ConfirmDialogService } from '../../../shared/services/confirm-dialog.service';
 import { QuestionUsageInfoDialogComponent } from '../../../shared/components/question-usage-info-dialog/question-usage-info-dialog.component';
 import { TestSeriesIntroductionDialogComponent } from '../../../shared/components/test-series-introduction-dialog/test-series-introduction-dialog.component';
+import { ClockTimePickerDialogComponent, ClockTimePickerDialogData } from '../../../shared/components/clock-time-picker-dialog/clock-time-picker-dialog.component';
 import { ReopenExamDialogComponent } from '../../tests/reopen-exam-dialog/reopen-exam-dialog.component';
 import { FeatureHubTabsComponent } from '../question-bank-suite/feature-hub-tabs.component';
 
@@ -55,32 +56,22 @@ const seriesDateFormatter = new Intl.DateTimeFormat('en-CA', {
     MatNativeDateModule,
     MatChipsModule,
     MatTooltipModule,
-    CKEditorModule,
+    RichEditorComponent,
     FeatureHubTabsComponent
   ],
   templateUrl: './prelims-test-series.component.html',
   styleUrls: ['./prelims-test-series.component.css']
 })
 export class PrelimsTestSeriesComponent implements OnInit {
-  readonly Editor = ClassicEditor;
-  readonly editorConfig = {
-    toolbar: [
-      'heading', '|', 'bold', 'italic', '|',
-      'bulletedList', 'numberedList', '|',
-      'insertTable', 'blockQuote', '|', 'undo', 'redo'
-    ],
-    table: {
-      contentToolbar: ['tableColumn', 'tableRow', 'mergeTableCells']
-    }
-  };
-
   readonly language = inject(LanguageService);
   private fb = inject(FormBuilder);
   private dialog = inject(MatDialog);
   private snackBar = inject(MatSnackBar);
   private confirmDialog = inject(ConfirmDialogService);
   private prelimsTSService = inject(PrelimsTSService);
+  private readonly richEditorUpload = inject(RichEditorUploadService);
   readonly questionBank = inject(QuestionBankSuiteStateService);
+  readonly uploadEditorImage = (file: File): Promise<string> => this.richEditorUpload.upload(file);
 
   // Main data
   testSeries = signal<PrelimsTestSeries[]>([]);
@@ -126,7 +117,7 @@ export class PrelimsTestSeriesComponent implements OnInit {
     for (const test of this.questionBank.tests()) {
       if (test.kind !== 'PRELIMS') continue;
       const prefix = test.status === 'draft' ? 'Draft ' : '';
-      merge(test.questionIds, `${prefix}Test: ${test.title || test.exam || test.id}`);
+      merge(test.questionIds, `${prefix}Test: ${this.language.content(test.title, test.titleHi) || test.exam || test.id}`);
     }
 
     for (const series of this.testSeries()) {
@@ -289,9 +280,10 @@ export class PrelimsTestSeriesComponent implements OnInit {
         intro: series ? series.intro || '' : this.testSeriesForm.get('intro')?.value || '',
         introHi: series ? series.introHi || '' : this.testSeriesForm.get('introHi')?.value || ''
       },
-      width: '940px',
-      maxWidth: 'calc(100vw - 32px)',
-      maxHeight: '90vh',
+      width: '96vw',
+      maxWidth: '96vw',
+      height: '96vh',
+      maxHeight: '96vh',
       panelClass: 'test-series-introduction-dialog',
       ariaLabelledBy: 'test-series-introduction-title'
     });
@@ -416,13 +408,19 @@ export class PrelimsTestSeriesComponent implements OnInit {
     this.testDatesArray.push(dateGroup);
   }
 
-  openTimePicker(input: HTMLInputElement): void {
-    if (typeof input.showPicker === 'function') {
-      input.showPicker();
-      return;
-    }
+  openTimePicker(control: AbstractControl | null): void {
+    if (!control) return;
 
-    input.focus();
+    this.dialog.open<ClockTimePickerDialogComponent, ClockTimePickerDialogData, string>(
+      ClockTimePickerDialogComponent,
+      {
+        width: '340px',
+        maxWidth: 'calc(100vw - 32px)',
+        data: { time: typeof control.value === 'string' ? control.value : '' }
+      }
+    ).afterClosed().subscribe(time => {
+      if (time !== undefined) control.setValue(time);
+    });
   }
 
   removeTestDate(index: number) {
@@ -873,7 +871,11 @@ export class PrelimsTestSeriesComponent implements OnInit {
       maxWidth: 'calc(100vw - 32px)',
       panelClass: 'reopen-exam-dialog-panel',
       autoFocus: false,
-      data: { testTitle: series.name, seriesWide: true, scheduledExamCount: exams.length }
+      data: {
+        testTitle: this.language.content(series.name, series.nameHi),
+        seriesWide: true,
+        scheduledExamCount: exams.length
+      }
     });
     dialogRef.afterClosed().subscribe(details => {
       if (!details) return;

@@ -17,6 +17,7 @@ import autoTable from 'jspdf-autotable';
 import * as XLSX from 'xlsx';
 import { Test, TestService, TestAnalytics, TestRanking } from '../../../shared/services/test.service';
 import { AuthService } from '../../../shared/services/auth.service';
+import { LanguageService } from '../../../shared/i18n/language.service';
 
 interface AdminResultRow extends Omit<TestRanking, 'percentage'> {
   percentage: number;
@@ -46,6 +47,7 @@ export class AdminResultsComponent implements OnInit {
   private authService = inject(AuthService);
   private route = inject(ActivatedRoute);
   private router = inject(Router);
+  readonly language = inject(LanguageService);
 
   allTests = signal<Test[]>([]);
   selectedTestId = signal<string>('');
@@ -136,6 +138,7 @@ export class AdminResultsComponent implements OnInit {
           test: result.test || (selectedTest ? {
             _id: selectedTest._id,
             title: selectedTest.title,
+            titleHi: selectedTest.titleHi,
             startTime: selectedTest.startTime
           } : null)
         })));
@@ -201,8 +204,16 @@ export class AdminResultsComponent implements OnInit {
   }
 
   getTestTitle(result: AdminResultRow): string {
-    if (result.test && typeof result.test === 'object' && result.test.title) return result.test.title;
-    return this.allTests().find(test => test._id === this.selectedTestId())?.title || 'Unknown test';
+    if (result.test && typeof result.test === 'object' && result.test.title) {
+      const test = this.allTests().find(item => item._id === result.test?._id) || result.test;
+      return this.language.content(test.title, test.titleHi);
+    }
+    return this.selectedTestTitle() || 'Unknown test';
+  }
+
+  selectedTestTitle(): string {
+    const test = this.allTests().find(item => item._id === this.selectedTestId());
+    return test ? this.language.content(test.title, test.titleHi) : '';
   }
 
   getStudentInitial(result: AdminResultRow): string {

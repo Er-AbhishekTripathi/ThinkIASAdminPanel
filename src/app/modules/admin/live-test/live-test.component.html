@@ -134,9 +134,7 @@
             <mat-card-header>
               <mat-card-title>
                 <span class="test-title">
-                  {{ test.title | t:test.titleHi }}
-                  <span class="title-separator" *ngIf="test.titleHi">/</span>
-                  <span class="title-hindi" *ngIf="test.titleHi">{{ test.titleHi }}</span>
+                  {{ language.content(test.title, test.titleHi) }}
                 </span>
                 <span 
                   class="status-badge" 
@@ -321,8 +319,7 @@
       <div class="header-content">
         <i class="fas fa-video header-icon"></i>
         <div>
-          <h2>{{ viewingTest?.title }}</h2>
-          <p class="header-subtitle" *ngIf="viewingTest?.titleHi">{{ viewingTest?.titleHi }}</p>
+          <h2>{{ viewingTest ? language.content(viewingTest.title, viewingTest.titleHi) : '' }}</h2>
         </div>
       </div>
       <button class="close-btn" (click)="closeViewDialog()">

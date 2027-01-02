@@ -19,6 +19,7 @@ import ClassicEditor from '@ckeditor/ckeditor5-build-classic';
 import { DomSanitizer } from '@angular/platform-browser';
 import { ConfirmDialogService } from '../../../shared/services/confirm-dialog.service';
 import { ReopenExamDialogComponent } from '../reopen-exam-dialog/reopen-exam-dialog.component';
+import { LanguageService } from '../../../shared/i18n/language.service';
 
 @Component({
   selector: 'app-live-tests',
@@ -49,6 +50,7 @@ export class LiveTestsComponent implements OnInit {
   private route = inject(ActivatedRoute);
   private confirmDialog = inject(ConfirmDialogService);
   private sanitizer = inject(DomSanitizer);
+  readonly language = inject(LanguageService);
 
   @ViewChild('videoLinkInput') videoLinkInput!: ElementRef<HTMLInputElement>;
 
@@ -251,7 +253,7 @@ export class LiveTestsComponent implements OnInit {
       maxWidth: 'calc(100vw - 32px)',
       panelClass: 'reopen-exam-dialog-panel',
       autoFocus: false,
-      data: { testTitle: test.title }
+      data: { testTitle: this.language.content(test.title, test.titleHi) }
     });
     dialogRef.afterClosed().subscribe(details => {
       if (!details) return;
@@ -383,7 +385,9 @@ export class LiveTestsComponent implements OnInit {
     
     // Find the test to get the title for the filename
     const test = this.tests().find(t => t._id === testId);
-    const testTitle = test?.title || 'test';
+    const testTitle = test
+      ? this.language.content(test.title, test.titleHi) || 'test'
+      : 'test';
     
     this.testService.downloadQuestionPaperPdf(testId, type).subscribe({
       next: (response: any) => {

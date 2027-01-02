@@ -123,16 +123,17 @@
           <span>Question UID</span>
           <code>{{ questionDraft.id }}</code>
         </div>
-        <div class="field wide"><span>Question (English) *</span><ckeditor name="questionEn" [editor]="Editor" [config]="editorConfig" [(ngModel)]="questionDraft.en"></ckeditor></div>
-        <div class="field wide"><span>Question (Hindi)</span><ckeditor name="questionHi" [editor]="Editor" [config]="editorConfig" [(ngModel)]="questionDraft.hi"></ckeditor></div>
-        <label class="field"><span>Question type</span><select name="contentType" [(ngModel)]="questionDraft.contentType"><option value="text">Plain text</option><option value="math">Mathematics</option></select></label>
-        <div class="field wide" *ngIf="questionDraft.contentType === 'math'">
-          <span>Formula (LaTeX) *</span>
-          <math-field class="math-field-input" aria-label="Question formula in LaTeX"
+        <label class="field wide"><span>Question type</span><select name="contentType" [(ngModel)]="questionDraft.contentType"><option value="text">Plain text</option><option value="math">Mathematics</option></select></label>
+        <div class="field wide">
+          <span>Question (English) *</span>
+          <ckeditor *ngIf="questionDraft.contentType !== 'math'" name="questionEn" [editor]="Editor" [config]="editorConfig" [(ngModel)]="questionDraft.en"></ckeditor>
+          <math-field *ngIf="questionDraft.contentType === 'math'" class="math-field-input"
+                      aria-label="Mathematics question"
                       [value]="questionDraft.formulaLatex || ''"
                       (input)="updateQuestionFormula($event)"></math-field>
-          <small>Use the MathLive keyboard to enter the formula.</small>
+          <small *ngIf="questionDraft.contentType === 'math'">Use the MathLive keyboard to enter the question in mathematical notation.</small>
         </div>
+        <div class="field wide"><span>Question (Hindi)</span><ckeditor name="questionHi" [editor]="Editor" [config]="editorConfig" [(ngModel)]="questionDraft.hi"></ckeditor></div>
         <label class="field"><span>Exam</span><select name="exam" [(ngModel)]="questionDraft.exam"><option *ngFor="let exam of store.masters()?.exams || []" [value]="exam">{{ exam }}</option></select></label>
         <label class="field" *ngIf="!isEssaySection()"><span>Subject</span><select name="subject" [(ngModel)]="questionDraft.subject"><option *ngFor="let subject of gsSubjects()" [value]="subject">{{ subject }}</option></select></label>
         <label class="field"><span>Source</span><select name="source" [(ngModel)]="questionDraft.source"><option>Own</option><option>PYQ</option><option>Mock</option></select></label>
@@ -263,9 +264,13 @@
               </ng-container>
             </div>
             <div class="question-uid-line"><span>UID</span><code>{{ question.id }}</code></div>
-            <div class="question-line"><span class="question-serial">{{ i + 1 }}.</span><div class="question-en" [innerHTML]="question.en"></div></div>
-            <math-field class="math-formula-preview" *ngIf="question.contentType === 'math' && question.formulaLatex"
-                        read-only [value]="question.formulaLatex"></math-field>
+            <div class="question-line" [class.math-question-line]="question.contentType === 'math' && question.formulaLatex">
+              <span class="question-serial">{{ i + 1 }}.</span>
+              <math-field class="math-formula-preview" *ngIf="question.contentType === 'math' && question.formulaLatex"
+                          read-only [value]="question.formulaLatex"></math-field>
+              <div class="question-en" *ngIf="question.contentType !== 'math' || !question.formulaLatex"
+                   [innerHTML]="question.en"></div>
+            </div>
             <div class="question-hi" *ngIf="question.hi" [innerHTML]="question.hi"></div>
             <div class="options" *ngIf="kind() === 'PRELIMS' && question.options?.length">
               <span *ngFor="let option of question.options; let i = index" [class.correct]="question.correct === 'ABCD'[i]">{{ 'ABCD'[i] }}. {{ option }}<math-field class="math-formula-preview" *ngIf="question.contentType === 'math' && question.optionFormulas?.[i]" read-only [value]="question.optionFormulas?.[i]"></math-field><small *ngIf="question.optionsHi?.[i]">{{ question.optionsHi?.[i] }}</small></span>
@@ -308,7 +313,7 @@
                 <span class="test-subject-badge" *ngIf="test.subject">Subject: {{ test.subject }}</span>
                 <span class="test-optional-subject-badge" *ngIf="test.optionalSubject">Optional: {{ test.optionalSubject }}</span>
               </div>
-              <h3>{{ test.title }}</h3>
+              <h3>{{ titleFor(test) }}</h3>
               <div class="test-schedule">
                 <span><mat-icon>event</mat-icon>Starts: {{ test.start ? (test.start | date:'MMM d, y, h:mm:ss a') : 'Not scheduled' }}</span>
                 <span><mat-icon>event_available</mat-icon>Ends: {{ test.end ? (test.end | date:'MMM d, y, h:mm:ss a') : 'Not scheduled' }}</span>
@@ -321,8 +326,8 @@
           <div class="test-card-details">
             <section class="test-description">
               <mat-icon class="test-metric-icon">description</mat-icon>
-              <span class="test-metric-label">DESCRIPTION</span>
-              <p>{{ test.description || 'No description added.' }}</p>
+              <span class="test-metric-label">{{ language.text('Description') }}</span>
+              <app-rich-view [html]="descriptionFor(test)"></app-rich-view>
             </section>
             <div class="test-metrics">
               <article class="test-metric">
@@ -381,13 +386,23 @@
       </div>
       <app-feature-hub-tabs [feature]="featureKey()"></app-feature-hub-tabs>
       <form class="panel" (ngSubmit)="saveTest()">
-        <p class="info-box" *ngIf="isTestFrozen()">Live and completed tests are read-only.</p>
+        <p class="info-box" *ngIf="isLiveTest()">Live test settings and questions are locked. Title, description, and shared paper instructions can still be updated.</p>
+        <p class="info-box" *ngIf="isCompletedTest()">Completed test settings are read-only. Title, description, and shared paper instructions can still be updated.</p>
         <p class="info-box" *ngIf="testSeriesContext()">
           This test will be linked to “{{ testSeriesContext()?.title }}”. Questions are filtered to the selected exam and the scheduled test time is pre-filled.
         </p>
+        <section class="description-editor-section">
+          <div class="description-editor-heading">
+            <h3>Test title</h3>
+            <p>Displayed using the selected English/Hindi language.</p>
+          </div>
+          <div class="form-grid">
+            <label class="field"><span>Test title (English) *</span><input name="testTitle" [(ngModel)]="testDraft.title" required></label>
+            <label class="field"><span>Test title (Hindi)</span><input name="testTitleHi" [(ngModel)]="testDraft.titleHi"></label>
+          </div>
+        </section>
         <fieldset class="test-fields" [disabled]="isTestFrozen()">
         <div class="form-grid">
-          <label class="field wide"><span>Test title *</span><input name="testTitle" [(ngModel)]="testDraft.title" required></label>
           <label class="field"><span>Exam</span><select name="testExam" [(ngModel)]="testDraft.exam"><option *ngFor="let exam of store.masters()?.exams || []" [value]="exam">{{ exam }}</option></select></label>
           <label class="field" *ngIf="!isEssaySection()"><span>Subject</span><select name="testSubject" [(ngModel)]="testDraft.subject"><option *ngFor="let subject of gsSubjects()" [value]="subject">{{ subject }}</option></select></label>
           <label class="field" *ngIf="kind() === 'MAINS' && !isEssaySection() && !isOptionalSection()"><span>Paper</span><select name="testPaper" [(ngModel)]="testDraft.paper"><option *ngFor="let paper of papersForFeature()" [value]="paper.name">{{ paper.name }}</option></select></label>
@@ -400,14 +415,43 @@
           <label class="field" *ngIf="isOptionalSection()"><span>Optional paper</span><select name="optionalPaper" [(ngModel)]="testDraft.optionalPaper"><option>Paper-I</option><option>Paper-II</option></select></label>
           <label class="field"><span>Status</span><select name="testStatus" [(ngModel)]="testDraft.status"><option value="draft">Draft</option><option value="live">Live</option><option value="completed">Completed</option></select></label>
         </div>
-        <div class="form-grid">
-          <label class="field wide"><span>Introduction (English)</span>
-            <ckeditor name="testIntro" [editor]="Editor" [config]="editorConfig" [(ngModel)]="testDraft.intro"></ckeditor>
-          </label>
-          <label class="field wide"><span>Introduction (Hindi)</span>
-            <ckeditor name="testIntroHi" [editor]="Editor" [config]="editorConfig" [(ngModel)]="testDraft.introHi"></ckeditor>
-          </label>
+        </fieldset>
+        <div class="intro-editor-launch full-width">
+          <div class="intro-editor-copy">
+            <mat-icon>translate</mat-icon>
+            <div>
+              <strong>{{ 'Introduction' | t }}</strong>
+              <span>{{ 'Manage the shared English and Hindi instructions shown to students.' | t }}</span>
+            </div>
+          </div>
+          <div class="intro-editor-actions">
+            <span class="muted" role="status">{{ store.saveStatus() }}</span>
+            <button type="button" mat-stroked-button color="primary" (click)="openIntroductionEditor()"
+                    [disabled]="paperInstructionsLoading || !paperInstructionsDraft || store.saving()">
+              <mat-icon>edit_note</mat-icon>{{ 'Add / Edit Intro' | t }}
+            </button>
+          </div>
         </div>
+        <p class="muted" *ngIf="paperInstructionsLoading" role="status">Loading instructions…</p>
+        <p class="notice error" *ngIf="paperInstructionsError" role="alert">{{ paperInstructionsError }}</p>
+        <p class="notice error" *ngIf="store.error()" role="alert">{{ store.error() }}</p>
+        <section class="description-editor-section">
+          <div class="description-editor-heading">
+            <h3>Description</h3>
+            <p>Displayed on this test card using the selected English/Hindi language.</p>
+          </div>
+          <div class="description-editor-grid">
+            <div class="field">
+              <span>Description (English)</span>
+              <app-rich-editor name="testDescriptionEn" label="Description (English)" height="360px" [uploadImage]="uploadEditorImage" [(ngModel)]="testDraft.description"></app-rich-editor>
+            </div>
+            <div class="field">
+              <span>Description (Hindi)</span>
+              <app-rich-editor name="testDescriptionHi" label="Description (Hindi)" height="360px" [uploadImage]="uploadEditorImage" [(ngModel)]="testDraft.descriptionHi"></app-rich-editor>
+            </div>
+          </div>
+        </section>
+        <fieldset class="test-fields" [disabled]="isTestFrozen()">
         <div class="form-grid" *ngIf="isEssaySection()">
           <div class="field wide">
             <span>Question Papers (PDF)</span>
@@ -519,7 +563,11 @@
           </ng-template>
         </section>
         </fieldset>
-        <div class="action-row"><button type="submit" class="button primary" [disabled]="!testDraft.title.trim() || isTestFrozen()">Save test</button><button type="button" class="button" (click)="backToTests()">Cancel</button></div>
+        <div class="action-row">
+          <button type="submit" class="button primary" [disabled]="!testDraft.title.trim() || store.saving()">Save test</button>
+          <span class="muted" role="status" *ngIf="isTestFrozen()">{{ store.saveStatus() }}</span>
+          <button type="button" class="button" (click)="backToTests()">Cancel</button>
+        </div>
       </form>
     </ng-container>
     <ng-template #missingTest><section class="state-card">Test not found. <button class="button" type="button" (click)="backToTests()">Return to tests</button></section></ng-template>

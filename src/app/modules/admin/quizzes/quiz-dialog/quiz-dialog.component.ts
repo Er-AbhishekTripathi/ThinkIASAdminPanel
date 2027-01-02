@@ -16,6 +16,7 @@ import { QuestionService } from '../../../../shared/services/question.service';
 import { DemoTestService } from '../../../../shared/services/demo-test.service';
 import { PrelimsTSService } from '../../../../shared/services/prelims-ts.service';
 import { QbankQuestion, QuestionBankSuiteStateService } from '../../question-bank-suite/question-bank-suite-state.service';
+import { LanguageService } from '../../../../shared/i18n/language.service';
 import { FormsModule } from '@angular/forms';
 
 interface Question {
@@ -73,6 +74,7 @@ interface Tag {
   styleUrl: './quiz-dialog.component.css'
 })
 export class QuizDialogComponent implements OnInit {
+  readonly language = inject(LanguageService);
   private fb = inject(FormBuilder);
   private quizService = inject(QuizService);
   private questionService = inject(QuestionService);
@@ -179,7 +181,7 @@ export class QuizDialogComponent implements OnInit {
   private mergeQbankTestUsage(): void {
     for (const test of this.questionBank.tests()) {
       if (test.status === 'draft') continue;
-      const label = `Prelims Test: ${test.title || test.exam || test.id}`;
+      const label = `Prelims Test: ${this.language.content(test.title, test.titleHi) || test.exam || test.id}`;
       this.mergeUsage(test.questionIds, label);
     }
   }
@@ -191,7 +193,10 @@ export class QuizDialogComponent implements OnInit {
     });
     this.demoTestService.getDemoTests().subscribe({
       next: (tests: any[]) => tests.forEach(test =>
-        this.mergeUsage(test.questionUids, `Demo Test: ${test.title || test._id}`))
+        this.mergeUsage(
+          test.questionUids,
+          `Demo Test: ${this.language.content(test.title, test.titleHi) || test._id}`
+        ))
     });
     this.prelimsTestService.getAllTestSeries({ page: 1, limit: 500 }).subscribe({
       next: (response) => response.data.forEach(series => {

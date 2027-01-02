@@ -1,12 +1,15 @@
 :host {
   display: block;
-  width: min(940px, calc(100vw - 32px));
+  width: 100%;
+  height: 100%;
+  min-width: 0;
   color: #23384d;
 }
 
 .introduction-dialog {
   display: flex;
-  max-height: calc(100vh - 32px);
+  height: 100%;
+  min-height: 0;
   flex-direction: column;
   overflow: hidden;
   border-radius: 14px;
@@ -15,18 +18,19 @@
 
 .dialog-header {
   display: flex;
+  flex: 0 0 auto;
   align-items: center;
-  gap: 12px;
-  padding: 16px 20px 14px;
+  gap: 10px;
+  padding: 10px 16px 9px;
   border-bottom: 1px solid #e4eaf0;
   background: linear-gradient(120deg, #f3f8fb, #fff);
 }
 
 .header-icon {
   display: grid;
-  width: 40px;
-  height: 40px;
-  flex: 0 0 40px;
+  width: 36px;
+  height: 36px;
+  flex: 0 0 36px;
   place-items: center;
   border-radius: 11px;
   background: #e6f0f7;
@@ -49,19 +53,29 @@
   margin: 2px 0 0;
   padding: 0;
   color: #1c365e;
-  font-size: 19px;
+  font-size: 16px;
   font-weight: 750;
-  line-height: 1.25;
+  line-height: 1.2;
 }
 
 .dialog-content {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
   min-height: 0;
-  max-height: calc(100vh - 190px);
+  min-width: 0;
+  max-height: none;
   padding: 16px 20px 20px;
-  overflow-y: auto;
+  overflow: hidden;
+  scrollbar-width: none;
+}
+
+.dialog-content::-webkit-scrollbar {
+  display: none;
 }
 
 .dialog-hint {
+  flex: 0 0 auto;
   margin: 0 0 14px;
   color: #6b7a90;
   font-size: 13px;
@@ -70,30 +84,58 @@
 
 .editor-grid {
   display: grid;
+  flex: 1 1 auto;
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  min-height: 0;
+  min-width: 0;
   gap: 16px;
 }
 
 .rich-text-field {
-  display: grid;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
   min-width: 0;
-  align-content: start;
   gap: 8px;
 }
 
 .rich-text-label {
+  flex: 0 0 auto;
   color: #34465c;
   font-size: 13px;
   font-weight: 700;
 }
 
-.rich-text-field ckeditor {
+.rich-text-field app-rich-editor {
   display: block;
+  flex: 1 1 auto;
+  height: 100%;
+  min-height: 0;
   min-width: 0;
   width: 100%;
 }
 
+:host ::ng-deep .re-root {
+  min-height: 0;
+}
+
+:host ::ng-deep .re-scroll {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+:host ::ng-deep .re-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.notice.error {
+  margin: 0 0 12px;
+  color: #b42318;
+  font-size: 13px;
+}
+
 .dialog-actions {
+  flex: 0 0 auto;
   gap: 9px;
   margin: 0;
   padding: 12px 20px 16px;
@@ -111,8 +153,18 @@
 }
 
 @media (max-width: 700px) {
+  .dialog-content.mat-mdc-dialog-content {
+    overflow-y: auto;
+  }
+
   .editor-grid {
     grid-template-columns: minmax(0, 1fr);
+    flex: 0 0 auto;
+  }
+
+  .rich-text-field app-rich-editor {
+    flex: 0 0 400px;
+    height: 400px;
   }
 
   .dialog-header,
