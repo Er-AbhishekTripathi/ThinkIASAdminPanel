@@ -18,7 +18,7 @@
   <div class="tests-grid" *ngIf="!loading() && tests().length > 0">
     <mat-card *ngFor="let test of tests()" class="test-card">
       <mat-card-header>
-        <mat-card-title>{{ test.title }}</mat-card-title>
+        <mat-card-title>{{ language.content(test.title, test.titleHi) }}</mat-card-title>
         <div class="test-card-subject-row">
           <span *ngIf="isMainsTest(test)" class="stage-subject-pill">Mains</span>
           <span *ngIf="testSubjectLabel(test)" class="subject-pill">Subject: {{ testSubjectLabel(test) }}</span>
@@ -141,7 +141,7 @@
     </div>
 
     <div class="video-link-modal-body">
-      <p><strong>Test:</strong> {{ selectedTest.title }}</p>
+      <p><strong>Test:</strong> {{ language.content(selectedTest.title, selectedTest.titleHi) }}</p>
 
       <div class="form-group">
         <label>Video URL (YouTube, Google Drive, etc.)</label>
@@ -176,7 +176,7 @@
     </div>
 
     <div class="video-link-modal-body">
-      <p><strong>Test:</strong> {{ selectedTest.title }}</p>
+      <p><strong>Test:</strong> {{ language.content(selectedTest.title, selectedTest.titleHi) }}</p>
 
       <div class="form-group">
         <label class="ckeditor-label">Introduction Text (English)</label>
@@ -227,7 +227,7 @@
   <div class="video-link-modal view-intro-modal">
     <div class="video-link-modal-header">
       <mat-icon>visibility</mat-icon>
-      <h3>Introduction - {{ selectedTest.title }}</h3>
+      <h3>Introduction - {{ language.content(selectedTest.title, selectedTest.titleHi) }}</h3>
       <button class="close-btn" (click)="closeViewIntroModal()">
         <mat-icon>close</mat-icon>
       </button>

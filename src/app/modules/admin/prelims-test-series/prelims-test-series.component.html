@@ -52,7 +52,8 @@
 
               <div class="rich-text-field full-width">
                 <label class="rich-text-label">{{ 'Description (English) *' | t }}</label>
-                <ckeditor class="rich-text-editor" [editor]="Editor" [config]="editorConfig" formControlName="description"></ckeditor>
+                <app-rich-editor name="seriesDescriptionEn" label="Description (English)" height="360px"
+                                 [uploadImage]="uploadEditorImage" formControlName="description"></app-rich-editor>
                 <div class="rich-text-error" *ngIf="testSeriesForm.get('description')?.hasError('required') && testSeriesForm.get('description')?.touched">
                   {{ 'Description is required' | t }}
                 </div>
@@ -63,7 +64,8 @@
 
               <div class="rich-text-field full-width">
                 <label class="rich-text-label">{{ 'Description (Hindi)' | t }}</label>
-                <ckeditor class="rich-text-editor" [editor]="Editor" [config]="editorConfig" formControlName="descriptionHi"></ckeditor>
+                <app-rich-editor name="seriesDescriptionHi" label="Description (Hindi)" height="360px"
+                                 [uploadImage]="uploadEditorImage" formControlName="descriptionHi"></app-rich-editor>
               </div>
 
               <div class="intro-editor-launch full-width">
@@ -86,18 +88,18 @@
             <h3 class="section-title">{{ 'Date Range' | t }}</h3>
             
             <div class="form-grid date-range-grid">
-              <mat-form-field appearance="outline">
+              <mat-form-field appearance="outline" (click)="startPicker.open()">
                 <mat-label>{{ 'Start Date *' | t }}</mat-label>
                 <input matInput [matDatepicker]="startPicker" formControlName="startDate" (dateChange)="onStartDateChange()">
-                <mat-datepicker-toggle matSuffix [for]="startPicker"></mat-datepicker-toggle>
+                <mat-datepicker-toggle matSuffix [for]="startPicker" (click)="$event.stopPropagation()"></mat-datepicker-toggle>
                 <mat-datepicker #startPicker></mat-datepicker>
                 <mat-error *ngIf="testSeriesForm.get('startDate')?.hasError('required')">{{ 'Start date is required' | t }}</mat-error>
               </mat-form-field>
 
-              <mat-form-field appearance="outline">
+              <mat-form-field appearance="outline" (click)="endPicker.open()">
                 <mat-label>{{ 'End Date *' | t }}</mat-label>
                 <input matInput [matDatepicker]="endPicker" formControlName="endDate">
-                <mat-datepicker-toggle matSuffix [for]="endPicker"></mat-datepicker-toggle>
+                <mat-datepicker-toggle matSuffix [for]="endPicker" (click)="$event.stopPropagation()"></mat-datepicker-toggle>
                 <mat-datepicker #endPicker></mat-datepicker>
                 <mat-error *ngIf="testSeriesForm.get('endDate')?.hasError('required')">{{ 'End date is required' | t }}</mat-error>
                 <mat-error *ngIf="testSeriesForm.hasError('invalidDateRange')">{{ 'End date must be after start date' | t }}</mat-error>
@@ -137,20 +139,21 @@
                   <span><mat-icon>event</mat-icon>{{ 'Test Date' | t }} {{ i + 1 }}</span>
                 </div>
                 <div class="date-row">
-                  <mat-form-field appearance="outline" class="date-field">
+                  <mat-form-field appearance="outline" class="date-field" (click)="datePicker.open()">
                     <mat-label>{{ 'Date *' | t }}</mat-label>
                     <input matInput [matDatepicker]="datePicker" formControlName="date" 
                            [min]="getMinDateForTestDates()" [max]="getMaxDateForTestDates()">
-                    <mat-datepicker-toggle matSuffix [for]="datePicker"></mat-datepicker-toggle>
+                    <mat-datepicker-toggle matSuffix [for]="datePicker" (click)="$event.stopPropagation()"></mat-datepicker-toggle>
                     <mat-datepicker #datePicker></mat-datepicker>
                     <mat-error *ngIf="dateControl.get('date')?.hasError('required')">{{ 'Date required' | t }}</mat-error>
                   </mat-form-field>
 
-                  <mat-form-field appearance="outline" class="time-field">
+                  <mat-form-field appearance="outline" class="time-field" (click)="openTimePicker(dateControl.get('time'))">
                     <mat-label>{{ 'Time' | t }}</mat-label>
-                    <input #testTimeInput matInput type="time" formControlName="time">
+                    <input matInput readonly [value]="dateControl.get('time')?.value || ''"
+                           (click)="$event.stopPropagation(); openTimePicker(dateControl.get('time'))">
                     <button type="button" mat-icon-button matSuffix
-                            (click)="openTimePicker(testTimeInput)"
+                            (click)="$event.stopPropagation(); openTimePicker(dateControl.get('time'))"
                             [attr.aria-label]="'Select time' | t"
                             [matTooltip]="'Select time' | t">
                       <mat-icon>schedule</mat-icon>

@@ -7,6 +7,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { Router, RouterLink } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
 import { AuthService } from '../../shared/services/auth.service';
+import { LanguageService } from '../../shared/i18n/language.service';
 import { TestService } from '../../shared/services/test.service';
 import { PaymentDialogComponent } from './payment-dialog/payment-dialog.component';
 import { UserService } from '../../shared/services/user.service';
@@ -30,6 +31,7 @@ Chart.register(...registerables);
 export class DashboardComponent implements OnInit, OnDestroy, AfterViewChecked {
   private authService = inject(AuthService);
   private testService = inject(TestService);
+  readonly language = inject(LanguageService);
     private userService = inject(UserService);
 
   private router = inject(Router);

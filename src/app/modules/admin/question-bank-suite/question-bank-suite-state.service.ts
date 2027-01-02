@@ -45,9 +45,11 @@ export interface QbankTest {
   id: string;
   kind: QbankKind;
   title: string;
+  titleHi?: string;
   exam: string;
   subject: string;
   description?: string;
+  descriptionHi?: string;
   optionalSubject?: string;
   optionalPaper?: string;
   paper?: string;
@@ -88,12 +90,23 @@ export interface QbankMasters {
   [key: string]: unknown;
 }
 
+export interface PaperInstructionLanguage {
+  heading: string;
+  html: string;
+}
+
+export interface QuestionPaperInstructionConfig {
+  en: PaperInstructionLanguage;
+  hi: PaperInstructionLanguage;
+}
+
 export interface QbankState {
   version: number;
   questions: QbankQuestion[];
   tests: QbankTest[];
   masters: QbankMasters;
   imports: Array<Record<string, unknown>>;
+  questionPaperInstructions?: QuestionPaperInstructionConfig;
   [key: string]: unknown;
 }
 
@@ -291,6 +304,9 @@ export class QuestionBankSuiteStateService {
         id: item['id'],
         kind: item['kind'] === 'MAINS' ? 'MAINS' : 'PRELIMS',
         title: typeof item['title'] === 'string' ? item['title'] : '',
+        titleHi: typeof item['titleHi'] === 'string' ? item['titleHi'] : undefined,
+        description: typeof item['description'] === 'string' ? item['description'] : undefined,
+        descriptionHi: typeof item['descriptionHi'] === 'string' ? item['descriptionHi'] : undefined,
         questionIds: Array.isArray(item['questionIds'])
           ? item['questionIds'].filter((id): id is string => typeof id === 'string')
           : []

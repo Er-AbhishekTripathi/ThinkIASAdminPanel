@@ -107,6 +107,7 @@ export class ModuleTestDialogComponent implements OnInit {
   createTestForm(): FormGroup {
     return this.fb.group({
       title: ['', Validators.required],
+      titleHi: [''],
       description: [''],
       isActive: [true, Validators.required],
       passingScore: [70, [Validators.min(0), Validators.max(100)]],
@@ -164,6 +165,7 @@ export class ModuleTestDialogComponent implements OnInit {
   populateForm(test: any) {
     this.testForm.patchValue({
       title: test.title,
+      titleHi: test.titleHi || '',
       description: test.description,
       isActive: test.isActive,
       passingScore: test.passingScore || 70,
@@ -489,6 +491,7 @@ onSubmit() {
     const formValue = this.testForm.value;
     const testData = {
       title: formValue.title,
+      titleHi: formValue.titleHi || '',
       description: formValue.description || '',
       isActive: formValue.isActive,
       passingScore: formValue.passingScore || 70,

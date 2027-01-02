@@ -39,9 +39,13 @@
             "styles": [
               "node_modules/font-awesome/css/font-awesome.min.css",
               "@angular/material/prebuilt-themes/azure-blue.css",
-              "src/styles.css"
+              "src/styles.css",
+              "src/app/rich-editor/rich-content.css"
             ],
-            "scripts": []
+            "scripts": [
+              "node_modules/dompurify/dist/purify.min.js",
+              "src/app/rich-editor/rich-editor.js"
+            ]
           },
           "configurations": {
             "production": {

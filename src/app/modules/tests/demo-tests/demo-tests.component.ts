@@ -17,6 +17,7 @@ import { ReactiveFormsModule } from '@angular/forms';
 import { DemoTestService } from '../../../shared/services/demo-test.service';
 import { DemoTestDialogComponent } from './demo-test-dialog/demo-test-dialog.component';
 import { ConfirmDialogService } from '../../../shared/services/confirm-dialog.service';
+import { LanguageService } from '../../../shared/i18n/language.service';
 import { timeout } from 'rxjs';
 
 @Component({
@@ -46,6 +47,7 @@ export class DemoTestsComponent implements OnInit {
   private snackBar = inject(MatSnackBar);
   private router = inject(Router);
   private confirmDialog = inject(ConfirmDialogService);
+  readonly language = inject(LanguageService);
 
   tests = signal<any[]>([]);
   filteredTests = signal<any[]>([]);
@@ -84,6 +86,7 @@ export class DemoTestsComponent implements OnInit {
       const term = this.searchTerm.toLowerCase();
       filtered = filtered.filter(test => 
         test.title?.toLowerCase().includes(term) ||
+        test.titleHi?.toLowerCase().includes(term) ||
         test.description?.toLowerCase().includes(term)
       );
     }

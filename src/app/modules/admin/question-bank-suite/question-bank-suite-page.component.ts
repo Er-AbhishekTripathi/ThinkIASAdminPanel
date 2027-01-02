@@ -8,13 +8,19 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MatIconModule } from '@angular/material/icon';
+import { MatButtonModule } from '@angular/material/button';
 import { MatDialog, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { CKEditorModule } from '@ckeditor/ckeditor5-angular';
 import ClassicEditor from '@ckeditor/ckeditor5-build-classic';
+import { RichEditorComponent } from '../../../rich-editor/rich-editor.component';
+import { RichViewComponent } from '../../../rich-editor/rich-view.component';
+import { RichEditorUploadService } from '../../../rich-editor/rich-editor-upload.service';
 import { TestService } from '../../../shared/services/test.service';
 import { ReopenExamDialogComponent } from '../../tests/reopen-exam-dialog/reopen-exam-dialog.component';
 import { QuestionUsageInfoDialogComponent } from '../../../shared/components/question-usage-info-dialog/question-usage-info-dialog.component';
+import { TestSeriesIntroductionDialogComponent } from '../../../shared/components/test-series-introduction-dialog/test-series-introduction-dialog.component';
+import { TranslatePipe } from '../../../shared/i18n/translate.pipe';
 import { environment } from '../../../../environment/environment';
 import { interval } from 'rxjs';
 import {
@@ -24,12 +30,14 @@ import {
   QbankQuestion,
   QbankTag,
   QbankTest,
+  QuestionPaperInstructionConfig,
   QuestionBankSuiteStateService
 } from './question-bank-suite-state.service';
 import { FeatureKey, isEssayName, isQualifyingName, withoutEssayNames } from './essay-types';
 import { featureFromUrl } from './feature-hub';
 import { FeatureHubTabsComponent } from './feature-hub-tabs.component';
 import { AuthService } from '../../../shared/services/auth.service';
+import { LanguageService } from '../../../shared/i18n/language.service';
 
 MathfieldElement.fontsDirectory = '/assets/mathlive/fonts';
 
@@ -97,12 +105,13 @@ function createQuestion(kind: QbankKind, masters: QbankMasters): QbankQuestion {
   selector: 'app-question-bank-suite-page',
   standalone: true,
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
-  imports: [CommonModule, FormsModule, RouterLink, MatIconModule, MatDialogModule, MatSnackBarModule, CKEditorModule, FeatureHubTabsComponent],
+  imports: [CommonModule, FormsModule, RouterLink, MatIconModule, MatButtonModule, MatDialogModule, MatSnackBarModule, CKEditorModule, RichEditorComponent, RichViewComponent, FeatureHubTabsComponent, TranslatePipe],
   templateUrl: './question-bank-suite-page.component.html',
   styleUrl: './question-bank-suite-page.component.css'
 })
 export class QuestionBankSuitePageComponent {
   readonly store = inject(QuestionBankSuiteStateService);
+  readonly language = inject(LanguageService);
   private readonly authService = inject(AuthService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
@@ -110,12 +119,14 @@ export class QuestionBankSuitePageComponent {
   private readonly snackBar = inject(MatSnackBar);
   private readonly testService = inject(TestService);
   private readonly http = inject(HttpClient);
+  private readonly richEditorUpload = inject(RichEditorUploadService);
+  readonly uploadEditorImage = (file: File): Promise<string> => this.richEditorUpload.upload(file);
   @ViewChild('questionEditorDialog') private questionEditorDialog!: TemplateRef<unknown>;
   private questionDialogRef?: MatDialogRef<unknown>;
   readonly Editor = ClassicEditor;
   readonly editorConfig = {
     toolbar: [
-      'heading', '|', 'bold', 'italic', 'underline', 'strikethrough', '|',
+      'heading', '|', 'bold', 'italic', '|',
       'bulletedList', 'numberedList', '|', 'insertTable', 'blockQuote', '|', 'undo', 'redo'
     ],
     table: {
@@ -179,7 +190,11 @@ export class QuestionBankSuitePageComponent {
   tagError = '';
   tagNotice = '';
   testDraft: QbankTest | null = null;
+  paperInstructionsDraft: QuestionPaperInstructionConfig | null = null;
+  paperInstructionsLoading = false;
+  paperInstructionsError = '';
   reopeningTestId = signal<string | null>(null);
+  private paperInstructionsRequestId = 0;
   editorKey = '';
   importText = '';
   englishImportText = '';
@@ -256,9 +271,11 @@ export class QuestionBankSuitePageComponent {
         const usage = new Map<string, string[]>(this.externalTestUsage());
 
         for (const series of seriesList) {
-          const seriesName = typeof series['name'] === 'string'
-            ? series['name']
-            : `${kind === 'pre' ? 'Prelims' : 'Mains'} Test Series`;
+          const defaultName = `${kind === 'pre' ? 'Prelims' : 'Mains'} Test Series`;
+          const seriesName = this.language.content(
+            typeof series['name'] === 'string' ? series['name'] : defaultName,
+            typeof series['nameHi'] === 'string' ? series['nameHi'] : ''
+          );
           const testDates = Array.isArray(series['testDates'])
             ? series['testDates'] as Array<Record<string, unknown>>
             : [];
@@ -338,12 +355,21 @@ export class QuestionBankSuitePageComponent {
     return this.store.tests().filter(test =>
       test.kind === this.kind() &&
       (this.testStatusFilter ? test.status === this.testStatusFilter : test.status !== 'completed') &&
-      (!query || `${test.title} ${test.exam} ${test.subject} ${test.paper || ''}`.toLowerCase().includes(query)) &&
+      (!query || `${test.title} ${test.titleHi || ''} ${test.exam} ${test.subject} ${test.paper || ''}`.toLowerCase().includes(query)) &&
       (!this.testExamFilter || test.exam === this.testExamFilter) &&
       this.matchesTestScope(test) &&
       (!this.testPaperFilter || test.paper === this.testPaperFilter) &&
       (!this.testOptionalFilter || test.optionalSubject === this.testOptionalFilter)
     );
+  }
+
+  descriptionFor(test: QbankTest): string {
+    const description = this.language.content(test.description, test.descriptionHi);
+    return description || this.language.text('No description added.');
+  }
+
+  titleFor(test: QbankTest): string {
+    return this.language.content(test.title, test.titleHi);
   }
 
   private completeExpiredTests(): void {
@@ -392,9 +418,10 @@ export class QuestionBankSuitePageComponent {
       if (!test.questionIds.includes(question.id)) continue;
 
       const prefix = test.status === 'draft' ? 'Draft ' : '';
+      const title = this.titleFor(test);
       const label = test.seriesId
-        ? `${prefix}Test Series: ${test.title || test.id}`
-        : `${prefix}Test: ${test.title || test.id}`;
+        ? `${prefix}Test Series: ${title || test.id}`
+        : `${prefix}Test: ${title || test.id}`;
       if (!labels.includes(label)) labels.push(label);
     }
 
@@ -547,7 +574,11 @@ export class QuestionBankSuitePageComponent {
       Boolean(options[correctIndex] || savedOptionFormulas[correctIndex]);
     while (optionsHi.length && !optionsHi[optionsHi.length - 1]) optionsHi.pop();
     this.questionError = '';
-    if (!english) {
+    if (contentType === 'math' && !this.questionDraft.formulaLatex?.trim()) {
+      this.questionError = 'Enter the mathematics question.';
+      return;
+    }
+    if (contentType === 'text' && !english) {
       this.questionError = 'Enter the English question text.';
       return;
     }
@@ -559,11 +590,6 @@ export class QuestionBankSuitePageComponent {
       this.questionError = 'Add at least two options and choose the correct option.';
       return;
     }
-    if (this.questionDraft.contentType === 'math' && !this.questionDraft.formulaLatex?.trim()) {
-      this.questionError = 'Enter the LaTeX formula for a mathematics question.';
-      return;
-    }
-
     const existingId = this.questionDraft.id;
     const saved: QbankQuestion = {
       ...this.questionDraft,
@@ -712,12 +738,16 @@ export class QuestionBankSuitePageComponent {
     masters: QbankMasters,
     seriesContext: TestSeriesContext | null = null
   ): void {
+    this.paperInstructionsRequestId++;
+    this.paperInstructionsDraft = null;
+    this.paperInstructionsError = '';
     if (id === 'new') {
       const duration = seriesContext?.duration || (kind === 'PRELIMS' ? 30 : 180);
       this.testDraft = {
         id: '',
         kind,
         title: seriesContext?.title || '',
+        titleHi: '',
         exam: seriesContext?.exam || masters.exams[0] || '',
         paper: this.defaultPaperForFeature(kind),
         subject: this.defaultSubjectForFeature(),
@@ -725,6 +755,8 @@ export class QuestionBankSuitePageComponent {
         optionalPaper: this.featureKey() === 'optional' ? 'Paper-I' : '',
         questionPaperPDF: '',
         questionPaperPDFHi: '',
+        description: '',
+        descriptionHi: '',
         intro: '',
         introHi: '',
         introFontSize: 18,
@@ -736,25 +768,79 @@ export class QuestionBankSuitePageComponent {
         status: 'draft',
         questionIds: []
       };
+      this.loadPaperInstructions();
       return;
     }
 
     const test = tests.find(item => item.id === id);
     if (!test) {
       this.testDraft = null;
+      this.paperInstructionsLoading = false;
       return;
     }
     this.testDraft = {
       ...test,
       questionIds: [...(test.questionIds || [])],
-      intro: test.intro || test.introPage || '',
-      introHi: test.introHi || test.introPageHi || ''
+      intro: test.intro ?? test.introPage ?? '',
+      introHi: test.introHi ?? test.introPageHi ?? ''
     };
+    this.loadPaperInstructions();
+  }
+
+  private loadPaperInstructions(): void {
+    const requestId = ++this.paperInstructionsRequestId;
+    this.paperInstructionsLoading = true;
+    this.paperInstructionsError = '';
+    this.http.get<QuestionPaperInstructionConfig>(`${environment.apiUrl}/pdf/question-paper-instructions`, {
+      withCredentials: true
+    }).subscribe({
+      next: instructions => {
+        if (requestId !== this.paperInstructionsRequestId) return;
+        this.paperInstructionsDraft = {
+          en: { ...instructions.en },
+          hi: { ...instructions.hi }
+        };
+        this.paperInstructionsLoading = false;
+      },
+      error: (error: any) => {
+        if (requestId !== this.paperInstructionsRequestId) return;
+        console.error('Unable to load question-paper instructions:', error);
+        this.paperInstructionsError = error.error?.message || 'Unable to load question-paper instructions.';
+        this.paperInstructionsLoading = false;
+      }
+    });
   }
 
   saveTest(): void {
     const draft = this.testDraft;
-    if (!draft?.title.trim() || this.isTestFrozen()) return;
+    if (!draft) return;
+    if (!draft.title.trim()) {
+      this.snackBar.open('Enter an English test title before saving.', 'Close', { duration: 4000 });
+      return;
+    }
+
+    if (this.isTestFrozen()) {
+      if (!draft.id) return;
+      if (!this.store.tests().some(test => test.id === draft.id)) {
+        this.snackBar.open('This test is no longer in QBank. Reload before saving.', 'Close', { duration: 5000 });
+        return;
+      }
+
+      this.store.update(state => {
+        const index = state.tests.findIndex(test => test.id === draft.id);
+        if (index >= 0) {
+          state.tests[index] = {
+            ...state.tests[index],
+            title: draft.title.trim(),
+            titleHi: draft.titleHi?.trim() || '',
+            description: draft.description || '',
+            descriptionHi: draft.descriptionHi || ''
+          };
+        }
+      });
+      return;
+    }
+
     const id = draft.id || this.newId();
     const seriesContext = this.testSeriesContext();
     const saved = {
@@ -762,6 +848,7 @@ export class QuestionBankSuitePageComponent {
       id,
       kind: this.kind(),
       title: draft.title.trim(),
+      titleHi: draft.titleHi?.trim() || '',
       paper: this.scopedPaper(draft.paper),
       subject: this.scopedSubject(draft.subject),
       feature: this.featureKey(),
@@ -782,6 +869,54 @@ export class QuestionBankSuitePageComponent {
     } else {
       this.router.navigate(this.testListRoute());
     }
+  }
+
+  openIntroductionEditor(): void {
+    const instructions = this.paperInstructionsDraft;
+    if (this.store.saving()) return;
+    if (this.paperInstructionsLoading || !instructions) {
+      this.paperInstructionsError = 'Question-paper instructions have not loaded.';
+      return;
+    }
+    if (!this.store.state()) {
+      this.paperInstructionsError = 'QBank data is unavailable. Reload the page before saving.';
+      return;
+    }
+
+    const dialogRef = this.dialog.open(TestSeriesIntroductionDialogComponent, {
+      data: {
+        intro: instructions.en.html,
+        introHi: instructions.hi.html,
+        loadSharedInstructions: false,
+        contextLabel: 'ALL TESTS',
+        requireBothLanguages: true
+      },
+      width: '96vw',
+      maxWidth: '96vw',
+      height: '96vh',
+      maxHeight: '96vh',
+      panelClass: 'test-series-introduction-dialog',
+      ariaLabelledBy: 'test-series-introduction-title'
+    });
+
+    dialogRef.afterClosed().subscribe(result => {
+      if (!result) return;
+      const currentInstructions = this.paperInstructionsDraft;
+      if (!currentInstructions || !this.store.state()) {
+        this.paperInstructionsError = 'QBank data is unavailable. Reload the page before saving.';
+        return;
+      }
+
+      const configuration: QuestionPaperInstructionConfig = {
+        en: { ...currentInstructions.en, html: result.intro },
+        hi: { ...currentInstructions.hi, html: result.introHi }
+      };
+      this.paperInstructionsError = '';
+      this.paperInstructionsDraft = structuredClone(configuration);
+      this.store.update(state => {
+        state.questionPaperInstructions = structuredClone(configuration);
+      });
+    });
   }
 
   toggleQuestionForTest(questionId: string, checked: boolean): void {
@@ -827,7 +962,7 @@ export class QuestionBankSuitePageComponent {
       maxWidth: 'calc(100vw - 32px)',
       panelClass: 'reopen-exam-dialog-panel',
       autoFocus: false,
-      data: { testTitle: test.title }
+      data: { testTitle: this.titleFor(test) }
     });
 
     dialogRef.afterClosed().subscribe(details => {
@@ -886,6 +1021,14 @@ export class QuestionBankSuitePageComponent {
     return this.testDraft?.status === 'live' || this.testDraft?.status === 'completed';
   }
 
+  isLiveTest(): boolean {
+    return this.testDraft?.status === 'live';
+  }
+
+  isCompletedTest(): boolean {
+    return this.testDraft?.status === 'completed';
+  }
+
   duplicateTest(test: QbankTest): void {
     this.store.update(state => {
       state.tests.unshift({
@@ -900,7 +1043,7 @@ export class QuestionBankSuitePageComponent {
 
   deleteTest(test: QbankTest): void {
     if (test.status === 'completed') return;
-    if (!window.confirm(`Delete "${test.title}"?`)) return;
+    if (!window.confirm(`Delete "${this.titleFor(test)}"?`)) return;
     this.store.update(state => {
       state.tests = state.tests.filter(item => item.id !== test.id);
     });

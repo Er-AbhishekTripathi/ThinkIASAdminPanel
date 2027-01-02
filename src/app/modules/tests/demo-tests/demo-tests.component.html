@@ -80,7 +80,7 @@
       <mat-card-header class="card-header">
         <div class="card-header-main">
           <div class="card-title-row">
-            <mat-card-title>{{ test.title }}</mat-card-title>
+            <mat-card-title>{{ language.content(test.title, test.titleHi) }}</mat-card-title>
             <div class="status-badge" [class.active]="test.isActive" [class.inactive]="!test.isActive">
               <mat-icon>{{ test.isActive ? 'toggle_on' : 'toggle_off' }}</mat-icon>
               {{ test.isActive ? 'Active' : 'Inactive' }}

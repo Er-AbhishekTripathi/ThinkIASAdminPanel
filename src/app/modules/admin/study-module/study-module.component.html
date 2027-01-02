@@ -653,7 +653,7 @@
       <div *ngFor="let test of moduleTests" class="test-item-card">
         <div class="test-item-header">
           <div class="test-item-title">
-            <h4>{{ test.title }}</h4>
+            <h4>{{ language.content(test.title, test.titleHi) }}</h4>
             <span class="status-badge" [class.active]="test.isActive" [class.inactive]="!test.isActive">
               {{ test.isActive ? 'Active' : 'Inactive' }}
             </span>
@@ -699,7 +699,7 @@
     <div class="modal-header">
       <h3>
         <i class="fa fa-users"></i>
-        Test Submissions - {{ currentTest?.title }}
+        Test Submissions - {{ currentTest ? language.content(currentTest.title, currentTest.titleHi) : '' }}
       </h3>
       <button class="close-btn" (click)="showTestSubmissionsModal = false">&times;</button>
     </div>
@@ -783,7 +783,7 @@
     <div class="modal-header success">
       <h3>
         <i class="fa fa-trophy"></i>
-        Leaderboard - {{ currentTest?.title }}
+        Leaderboard - {{ currentTest ? language.content(currentTest.title, currentTest.titleHi) : '' }}
       </h3>
       <button class="close-btn" (click)="showTestLeaderboardModal = false">&times;</button>
     </div>

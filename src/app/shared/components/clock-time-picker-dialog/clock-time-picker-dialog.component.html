@@ -1,0 +1,47 @@
+<section class="clock-picker-dialog">
+  <h2 mat-dialog-title>{{ 'Select Time' | t }}</h2>
+
+  <div mat-dialog-content class="clock-picker-content">
+    <div class="selected-time" aria-live="polite">
+      <button type="button" class="time-segment" [class.active]="activeView === 'hour'"
+              [attr.aria-pressed]="activeView === 'hour'" [attr.aria-label]="'Hour' | t"
+              (click)="activeView = 'hour'">
+        {{ hour }}
+      </button>
+      <span class="time-separator">:</span>
+      <button type="button" class="time-segment" [class.active]="activeView === 'minute'"
+              [attr.aria-pressed]="activeView === 'minute'" [attr.aria-label]="'Minute' | t"
+              (click)="activeView = 'minute'">
+        {{ minute | number:'2.0' }}
+      </button>
+      <div class="period-switch" role="group" [attr.aria-label]="'AM/PM'">
+        <button type="button" [class.active]="period === 'AM'" [attr.aria-pressed]="period === 'AM'"
+                (click)="period = 'AM'">AM</button>
+        <button type="button" [class.active]="period === 'PM'" [attr.aria-pressed]="period === 'PM'"
+                (click)="period = 'PM'">PM</button>
+      </div>
+    </div>
+
+    <div class="clock-face" [class.minute-view]="activeView === 'minute'" role="group" tabindex="0"
+         [attr.aria-label]="(activeView === 'hour' ? 'Hour' : 'Minute') | t"
+         (click)="selectDialPosition($event)" (keydown)="adjustDialValue($event)">
+      <div class="clock-hand" [style.transform]="'rotate(' + handAngle + 'deg)'"></div>
+      <span class="clock-center"></span>
+      <button *ngFor="let marker of dialMarkers" type="button" class="clock-marker"
+              [class.selected]="isMarkerSelected(marker.value)"
+              [style.left.%]="marker.left" [style.top.%]="marker.top"
+              [attr.aria-label]="((activeView === 'hour' ? 'Hour' : 'Minute') | t) + ' ' + marker.label"
+              [attr.aria-pressed]="isMarkerSelected(marker.value)"
+              (click)="selectDialValue(marker.value, $event)">
+        {{ marker.label }}
+      </button>
+    </div>
+
+    <p class="clock-hint">{{ (activeView === 'hour' ? 'Hour' : 'Minute') | t }}</p>
+  </div>
+
+  <div mat-dialog-actions align="end" class="clock-picker-actions">
+    <button mat-button type="button" (click)="cancel()">{{ 'Cancel' | t }}</button>
+    <button mat-flat-button color="primary" type="button" (click)="save()">{{ 'Done' | t }}</button>
+  </div>
+</section>

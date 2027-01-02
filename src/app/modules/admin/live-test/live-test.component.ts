@@ -653,7 +653,7 @@ export class AdminLiveTestComponent implements OnInit, OnDestroy {
       maxWidth: 'calc(100vw - 32px)',
       panelClass: 'reopen-exam-dialog-panel',
       autoFocus: false,
-      data: { testTitle: test.title }
+      data: { testTitle: this.language.content(test.title, test.titleHi) }
     });
     dialogRef.afterClosed().subscribe(details => {
       if (!details) return;
@@ -665,7 +665,7 @@ export class AdminLiveTestComponent implements OnInit, OnDestroy {
   }
 
   deleteTest(test: LiveTest) {
-    this.confirmDialog.ask({title: 'Delete live test?', message: `Delete "${test.title}"? This action cannot be undone.`}).subscribe(() => {
+    this.confirmDialog.ask({title: 'Delete live test?', message: `Delete "${this.language.content(test.title, test.titleHi)}"? This action cannot be undone.`}).subscribe(() => {
       this.liveTestService.deleteLiveTest(test._id).subscribe({
         next: (response) => {
           if (response.success) {

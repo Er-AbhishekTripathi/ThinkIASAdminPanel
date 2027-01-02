@@ -341,17 +341,22 @@ mat-card-subtitle {
 }
 
 .test-dates-chip-list mat-chip {
-  font-size: 0.8rem;
-  padding: 4px 12px;
+  font-size: 0.75rem;
+  padding: 4px 14px;
   min-height: 28px;
   background: white;
   border: 1px solid #e0e0e0;
 }
 
+:host ::ng-deep .test-dates-chip-list .mdc-evolution-chip__text-label {
+  font-size: 0.75rem;
+  line-height: 1.25;
+}
+
 .chip-time {
-  font-size: 0.7rem;
+  font-size: 0.65rem;
   color: #888;
-  margin-left: 4px;
+  margin-left: 6px;
 }
 
 .more-chip {

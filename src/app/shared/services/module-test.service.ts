@@ -7,6 +7,7 @@ import { environment } from '../../../environment/environment';
 export interface ModuleTest {
   _id: string;
   title: string;
+  titleHi?: string;
   description: string;
   isActive: boolean;
   questionUids: string[];
